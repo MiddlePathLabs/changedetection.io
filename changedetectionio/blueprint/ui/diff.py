@@ -202,7 +202,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         from changedetectionio.llm.client import max_call_duration
         from changedetectionio.llm.evaluator import (
             DiffPrefs, _runtime_llm_config, build_summary_cache_prompt, get_effective_summary_prompt,
-            get_llm_config, get_llm_settings, resolve_llm_timeout,
+            get_llm_config, get_llm_fallback_configs, get_llm_settings, resolve_llm_timeout,
         )
 
         try:
@@ -261,7 +261,9 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             # gets 1800s here against the client's old fixed 180s. See _pending_reply().
             # Worst case of one client call (transient-error retries, the empty-reply retry),
             # not just one timeout - otherwise the browser gives up on a job still running.
-            'llm_timeout': max_call_duration(resolve_llm_timeout(llm_cfg)),
+            # A failed primary is then tried again on each fallback model, each with its own deadline.
+            'llm_timeout': sum(max_call_duration(resolve_llm_timeout(c))
+                               for c in [llm_cfg] + get_llm_fallback_configs(datastore, llm_cfg)),
         }, None
 
     def _build_summary_diff(ctx):

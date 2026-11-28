@@ -879,6 +879,25 @@ msgid ""
 msgstr ""
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+msgid ""
+"One model per line, tried in order when the model above does not answer (its server is down, or the model is not "
+"loaded). The first that answers is used. After a failure the model is skipped for a few minutes, so checks do not "
+"wait for it each time."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+msgid "Leave blank to use the same server as the model above."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+msgid "Saved. Leave blank to keep it."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+msgid "Leave blank to use the API key above, needed only for a fallback on another provider."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Change model"
 msgstr ""
 
@@ -4786,6 +4805,18 @@ msgstr ""
 #: changedetectionio/forms.py
 msgid "Switch thinking off"
 msgstr "关闭思考"
+
+#: changedetectionio/forms.py
+msgid "Fallback models"
+msgstr ""
+
+#: changedetectionio/forms.py
+msgid "Fallback API Key"
+msgstr ""
+
+#: changedetectionio/forms.py
+msgid "Fallback API Base URL"
+msgstr ""
 
 #: changedetectionio/forms.py
 msgid "Default AI Change Summary prompt"

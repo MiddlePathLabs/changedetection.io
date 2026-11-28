@@ -1373,6 +1373,37 @@ class globalSettingsLLMForm(Form):
         _l('Switch thinking off'),
         default=False,
     )
+    # Tried in order when a call to the primary model fails (evaluator.get_llm_fallback_configs).
+    # Stored as a list, edited one model per line (save_llm_form converts).
+    fallback_models = TextAreaField(
+        _l('Fallback models'),
+        validators=[validators.Optional(), validators.Length(max=2000)],
+        render_kw={
+            "rows": "3",
+            "placeholder": "ollama/qwen3:8b\ngpt-4o-mini",
+            "style": "width: 24em;",
+        },
+        default='',
+    )
+    fallback_api_key = PasswordField(
+        _l('Fallback API Key'),
+        validators=[validators.Optional()],
+        # Same autofill guards as api_key above: a blank submission keeps the stored key
+        render_kw={
+            "autocomplete": "new-password",
+            "data-1p-ignore": "true",
+            "data-lpignore": "true",
+            "data-form-type": "other",
+            "readonly": True,
+            "data-unlock-on-interact": "1",
+            "style": "width: 24em;",
+        },
+    )
+    fallback_api_base = StringField(
+        _l('Fallback API Base URL'),
+        validators=[validators.Optional(), validateLLMApiBaseSafe()],
+        render_kw={"style": "width: 24em;"},
+    )
     change_summary_default = TextAreaField(
         _l('Default AI Change Summary prompt'),
         validators=[validators.Optional(), validators.Length(max=2000)],

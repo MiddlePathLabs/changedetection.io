@@ -439,23 +439,28 @@ def get_itemprop_availability_override(content, fetcher_name, fetcher_instance, 
     logger.debug(f"LLM System Prompt: {SYSTEM_PROMPT}")
     logger.debug(f"LLM Prompt: {messages[-1]['content']}")
     try:
-        completion_result = measured_completion('restock', datastore,
-            model=llm_cfg['model'],
-            messages=messages,
-            api_key=llm_cfg.get('api_key'),
-            api_base=llm_cfg.get('api_base'),
-            timeout=resolve_llm_timeout(llm_cfg),
-            # Output budget must cover the model's THINKING tokens (Gemini reasoning models count
-            # them against max_tokens) PLUS the JSON answer — otherwise it truncates mid-object
-            # (finish_reason='length') and the price is lost. Tokens are cheap, so we keep this
-            # generous: respect the app's thinking_budget (default 0 = off; the user can turn
-            # reasoning on for accuracy) and add plenty of headroom for the answer and any
-            # provider-default reasoning we don't explicitly control.
-            max_tokens=apply_local_token_multiplier(max(1000, settings.thinking_budget + 800), llm_cfg),
-            extra_body=_thinking_extra_body(llm_cfg['model'], settings.thinking_budget, llm_cfg),
-        )
+        def _build(cfg):
+            return dict(
+                model=cfg['model'],
+                messages=messages,
+                api_key=cfg.get('api_key'),
+                api_base=cfg.get('api_base'),
+                timeout=resolve_llm_timeout(cfg),
+                # Output budget must cover the model's THINKING tokens (Gemini reasoning models count
+                # them against max_tokens) PLUS the JSON answer — otherwise it truncates mid-object
+                # (finish_reason='length') and the price is lost. Tokens are cheap, so we keep this
+                # generous: respect the app's thinking_budget (default 0 = off; the user can turn
+                # reasoning on for accuracy) and add plenty of headroom for the answer and any
+                # provider-default reasoning we don't explicitly control.
+                max_tokens=apply_local_token_multiplier(max(1000, settings.thinking_budget + 800), cfg),
+                extra_body=_thinking_extra_body(cfg['model'], settings.thinking_budget, cfg),
+            )
 
-        record_usage('restock', datastore, None, completion_result, model=llm_cfg['model'], cfg=llm_cfg)
+        # Falls back to the next configured model when the primary fails (see evaluator.get_llm_fallback_configs).
+        # The cache key stays on the primary model, so a result answered by a fallback is still found next time.
+        completion_result = measured_completion('restock', datastore, llm_cfg=llm_cfg, build=_build)
+
+        record_usage('restock', datastore, None, completion_result, model=completion_result.model or llm_cfg['model'], cfg=llm_cfg)
 
         logger.debug(f"LLM restock fallback raw response: {completion_result.text!r}")
         if completion_result.finish_reason == 'length':
@@ -472,7 +477,7 @@ def get_itemprop_availability_override(content, fetcher_name, fetcher_instance, 
             '_tokens': completion_result.total_tokens,
             '_input_tokens': completion_result.input_tokens,
             '_output_tokens': completion_result.output_tokens,
-            '_model': llm_cfg['model'],
+            '_model': completion_result.model or llm_cfg['model'],
             '_llm_status': 'ok',
             '_prompt_version': PROMPT_VERSION,
         }

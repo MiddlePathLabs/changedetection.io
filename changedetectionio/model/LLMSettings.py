@@ -54,6 +54,12 @@ class LLMSettings(BaseModel):
     local_token_multiplier: int = LLM_DEFAULT_LOCAL_TOKEN_MULTIPLIER
     # Ollama / OpenAI-compatible endpoints only: ask the server to skip thinking, see evaluator._thinking_extra_body()
     local_thinking_off: bool = False
+    # Fallback models, tried in order when a call to the primary model fails (its server is down, the model
+    # is not loaded, ...). Blank key / base inherit the primary's, the common case being another model on
+    # the same server. See evaluator.get_llm_fallback_configs()
+    fallback_models: list[str] = Field(default_factory=list)
+    fallback_api_key: str = ''
+    fallback_api_base: str = ''
 
     tokens_total_cumulative: int = 0
     tokens_this_month: int = 0
@@ -67,6 +73,7 @@ class LLMSettings(BaseModel):
     # Provider-connection fields wiped on /llm/clear and when the model is emptied.
     CONNECTION_FIELDS: ClassVar[Tuple[str, ...]] = (
         'model', 'api_key', 'api_base', 'provider_kind', 'local_token_multiplier', 'local_thinking_off',
+        'fallback_models', 'fallback_api_key', 'fallback_api_base',
     )
     # Runtime-managed counters — form submissions must never overwrite these.
     PROTECTED_FIELDS: ClassVar[Tuple[str, ...]] = (

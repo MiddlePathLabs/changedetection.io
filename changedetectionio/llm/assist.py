@@ -59,16 +59,13 @@ class AssistError(Exception):
 
 def _call_json(datastore, system_prompt: str, user_prompt: str) -> dict:
     from .evaluator import (
-        _cached_system,
         _runtime_llm_config,
-        _thinking_extra_body,
-        apply_local_token_multiplier,
+        chat_completion_args,
         get_llm_settings,
         admit,
         measured_completion,
         record_outcome,
         record_usage,
-        resolve_llm_timeout,
     )
 
     cfg = _runtime_llm_config(datastore)
@@ -80,16 +77,8 @@ def _call_json(datastore, system_prompt: str, user_prompt: str) -> dict:
     settings = get_llm_settings(datastore)
     try:
         completion_result = measured_completion('setup', datastore,
-            model=cfg['model'],
-            messages=[
-                _cached_system(system_prompt, model=cfg['model']),
-                {'role': 'user', 'content': user_prompt},
-            ],
-            api_key=cfg.get('api_key'),
-            api_base=cfg.get('api_base'),
-            timeout=resolve_llm_timeout(cfg),
-            max_tokens=apply_local_token_multiplier(ASSIST_MAX_TOKENS, cfg),
-            extra_body=_thinking_extra_body(cfg['model'], settings.thinking_budget),
+            llm_cfg=cfg,
+            build=chat_completion_args(system_prompt, user_prompt, ASSIST_MAX_TOKENS, settings.thinking_budget),
             debug=settings.debug,
         )
     except Exception as e:
@@ -98,7 +87,7 @@ def _call_json(datastore, system_prompt: str, user_prompt: str) -> dict:
         logger.warning(f"AI assist call failed: {e}")
         raise AssistError(f'AI request failed: {_clean_litellm_error(e)}', http_status=502) from e
 
-    record_usage('setup', datastore, None, completion_result, model=cfg['model'], cfg=cfg)
+    record_usage('setup', datastore, None, completion_result, model=completion_result.model or cfg['model'], cfg=cfg)
     try:
         result = parse_json_object(completion_result.text)
         result.update({

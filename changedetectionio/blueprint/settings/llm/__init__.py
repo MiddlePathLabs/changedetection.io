@@ -49,6 +49,23 @@ def save_llm_form(datastore, llm_form_data):
     if not (llm_form_input.get('api_key') or '').strip():
         llm_form_input.pop('api_key', None)
 
+    # Fallback models: one per line in the form, a list in storage. Hidden (and so not
+    # posted) when the provider comes from the environment, where LLM_FALLBACK_* apply.
+    if llm_configured_via_env():
+        for name in ('fallback_models', 'fallback_api_key', 'fallback_api_base'):
+            llm_form_input.pop(name, None)
+    elif 'fallback_models' in llm_form_input:
+        from changedetectionio.llm.evaluator import _parse_fallback_models
+        llm_form_input['fallback_models'] = _parse_fallback_models(llm_form_input['fallback_models'])
+        if not llm_form_input['fallback_models']:
+            # No fallbacks left: nothing for a fallback key or base to apply to
+            llm_form_input['fallback_api_key'] = ''
+            llm_form_input['fallback_api_base'] = ''
+    if 'fallback_api_key' in llm_form_input and not (llm_form_input.get('fallback_api_key') or '').strip() \
+            and llm_form_input.get('fallback_models'):
+        # Blank keeps the stored fallback key, same as api_key
+        llm_form_input.pop('fallback_api_key', None)
+
     # Env-var overrides make these fields read-only in the UI — ignore form input.
     if os.getenv('LLM_TOKEN_BUDGET_MONTH', '').strip():
         llm_form_input.pop('token_budget_month', None)
@@ -261,6 +278,8 @@ def construct_llm_blueprint(datastore: ChangeDetectionStore):
         # its value, and a blank submission preserves the stored key.
         default_llm = LLMSettings.model_validate(datastore.data['settings']['application'].get('llm') or {}).model_dump()
         default_llm['api_key'] = ''
+        default_llm['fallback_api_key'] = ''
+        default_llm['fallback_models'] = '\n'.join(default_llm.get('fallback_models') or [])
         form = forms.globalLLMSettingsPageForm(formdata=request.form if request.method == 'POST' else None,
                                                data={'llm': default_llm})
 

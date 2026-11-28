@@ -206,6 +206,25 @@
     </span>
   </div>
 
+  {#- Tried in order when a call to the model above fails, see evaluator.get_llm_fallback_configs() -#}
+  <div class="pure-control-group">
+    {{ render_field(form.llm.form.fallback_models, aria_describedby="llm-fallback-help") }}
+    <span class="pure-form-message-inline" id="llm-fallback-help">
+      {{ _('One model per line, tried in order when the model above does not answer (its server is down, or the model is not loaded). The first that answers is used. After a failure the model is skipped for a few minutes, so checks do not wait for it each time.') }}
+    </span>
+  </div>
+  <div class="pure-control-group">
+    {{ render_field(form.llm.form.fallback_api_base) }}
+    <span class="pure-form-message-inline">{{ _('Leave blank to use the same server as the model above.') }}</span>
+  </div>
+  <div class="pure-control-group">
+    {{ render_field(form.llm.form.fallback_api_key) }}
+    <span class="pure-form-message-inline">
+      {%- if llm_stored.get('fallback_api_key') %}{{ _('Saved. Leave blank to keep it.') }} {% endif -%}
+      {{ _('Leave blank to use the API key above, needed only for a fallback on another provider.') }}
+    </span>
+  </div>
+
   {% if llm_config and llm_config.get('model') %}
   <div class="pure-control-group">
     <label></label>

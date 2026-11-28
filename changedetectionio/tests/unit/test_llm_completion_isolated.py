@@ -46,7 +46,7 @@ def test_worker_returns_result(monkeypatch):
     out = _run_worker(monkeypatch, fake, {'model': 'openai/m', 'messages': [], 'timeout': 30})
     assert out == {'ok': True, 'attempts': 1, 'result': {
         'text': 'ready', 'finish_reason': 'stop', 'total_tokens': 6,
-        'input_tokens': 5, 'output_tokens': 1, 'usage_reported': True}}
+        'input_tokens': 5, 'output_tokens': 1, 'usage_reported': True, 'model': ''}}
     assert seen['model'] == 'openai/m' and seen['timeout'] == 30
 
 

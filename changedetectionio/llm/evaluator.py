@@ -18,6 +18,10 @@ Environment variable overrides (take priority over datastore settings):
   LLM_LOCAL_TIMEOUT — timeout in seconds for local/self-hosted endpoints (api_base
                       on a private/LAN address); default 1800. Applied automatically
                       unless LLM_TIMEOUT is set. See resolve_llm_timeout().
+  LLM_FALLBACK_MODELS   — comma-separated models tried in order when the primary fails
+  LLM_FALLBACK_API_KEY  — key for the fallback models (blank: the primary's)
+  LLM_FALLBACK_API_BASE — base URL for the fallback models (blank: the primary's)
+  LLM_FALLBACK_COOLDOWN — seconds a failed model is skipped before it is tried again (default 300)
 """
 
 import hashlib
@@ -119,18 +123,99 @@ def _record_metric(datastore, operation: str, field: str, amount=1, watch=None) 
     _record_metrics(datastore, operation, {field: amount}, watch=watch)
 
 
+# Models that failed recently: (model, api_base) -> monotonic() time until which they are skipped while a
+# fallback is available. A primary that is down, or whose model is not loaded, would otherwise cost every
+# check its full retries / timeout (up to 30 minutes for a local endpoint) before the fallback is reached.
+_failed_until: dict = {}
+_failed_lock = Lock()
+
+
+def _fallback_cooldown_seconds() -> int:
+    try:
+        return max(0, int(os.getenv('LLM_FALLBACK_COOLDOWN', '300')))
+    except ValueError:
+        return 300
+
+
+def _cfg_key(cfg: dict) -> tuple:
+    return (cfg.get('model') or '', cfg.get('api_base') or '')
+
+
+def _mark_failed(cfg: dict) -> None:
+    cooldown = _fallback_cooldown_seconds()
+    if cooldown:
+        with _failed_lock:
+            _failed_until[_cfg_key(cfg)] = monotonic() + cooldown
+
+
+def _recently_failed(cfg: dict) -> bool:
+    with _failed_lock:
+        until = _failed_until.get(_cfg_key(cfg))
+        if until is None:
+            return False
+        if until <= monotonic():
+            _failed_until.pop(_cfg_key(cfg), None)
+            return False
+        return True
+
+
+def _completion_candidates(llm_cfg: dict, datastore) -> list:
+    """The primary config then its fallbacks, with models that failed recently moved to the back (still tried
+    last rather than dropped, so a call never fails just because everything was marked down)."""
+    candidates = [llm_cfg] + get_llm_fallback_configs(datastore, llm_cfg)
+    if len(candidates) == 1:
+        return candidates
+    healthy = [c for c in candidates if not _recently_failed(c)]
+    return healthy + [c for c in candidates if c not in healthy]
+
+
 def measured_completion(operation: str, datastore, watch=None, isolated: bool = False,
+                        llm_cfg: dict | None = None, build=None,
                         **kwargs) -> llm_client.CompletionResult:
     """Measure dispatched completions, including failed calls and retry backoff.
 
     isolated=True runs the call via completion_isolated() (one-off calls such as the
     settings connection test, which shouldn't leave litellm resident).
+
+    With llm_cfg and build (a function of a config returning the completion() arguments
+    that depend on it: model, messages, api_key, api_base, timeout, max_tokens, extra_body),
+    a failed call to the primary is tried again on each fallback model in turn (see
+    get_llm_fallback_configs). The result's .model says which one answered. The error of
+    the last one tried is raised when none did.
     """
     execution = llm_client.CompletionExecution()
     started = monotonic()
     _completion = llm_client.completion_isolated if isolated else llm_client.completion
     try:
-        return _completion(execution=execution, **kwargs)
+        if llm_cfg is None or build is None:
+            return _completion(execution=execution, **kwargs)
+        candidates = _completion_candidates(llm_cfg, datastore)
+        last_error = None
+        for i, cfg in enumerate(candidates):
+            if i:
+                logger.warning(
+                    f"LLM {operation}: model {candidates[i - 1].get('model')!r} failed ({last_error}), "
+                    f"trying {'fallback' if cfg is not llm_cfg else 'primary'} model {cfg.get('model')!r}"
+                )
+            elif cfg is not llm_cfg:
+                logger.info(f"LLM {operation}: primary model {llm_cfg.get('model')!r} failed recently, "
+                            f"going straight to fallback model {cfg.get('model')!r}")
+            try:
+                result = _completion(execution=execution, **{**kwargs, **build(cfg)})
+            except Exception as e:
+                last_error = e
+                if len(candidates) > 1:
+                    _mark_failed(cfg)
+                continue
+            if i and cfg is not llm_cfg:
+                logger.info(f"LLM {operation}: answered by fallback model {cfg.get('model')!r}")
+            with _failed_lock:
+                _failed_until.pop(_cfg_key(cfg), None)
+            if not result.model:
+                from dataclasses import replace
+                result = replace(result, model=cfg.get('model') or '')
+            return result
+        raise last_error
     finally:
         elapsed = monotonic() - started
         if execution.attempts:
@@ -342,6 +427,26 @@ def _cached_system(text: str, model: str = '') -> dict:
     if is_anthropic:
         return {'role': 'system', 'content': [{'type': 'text', 'text': text, 'cache_control': {'type': 'ephemeral'}}]}
     return {'role': 'system', 'content': text}
+
+
+def chat_completion_args(system_prompt: str, user_prompt: str, base_max_tokens: int, thinking_budget: int):
+    """build= for measured_completion(): the completion() arguments of a system + user prompt call that
+    depend on which model config answers it (prompt caching, thinking switch, token multiplier, timeout).
+    Called once per config, so a fallback model gets its own rather than the primary's."""
+    def build(cfg: dict) -> dict:
+        return dict(
+            model=cfg['model'],
+            messages=[
+                _cached_system(system_prompt, model=cfg['model']),
+                {'role': 'user', 'content': user_prompt},
+            ],
+            api_key=cfg.get('api_key'),
+            api_base=cfg.get('api_base'),
+            timeout=resolve_llm_timeout(cfg),
+            max_tokens=apply_local_token_multiplier(base_max_tokens, cfg),
+            extra_body=_thinking_extra_body(cfg['model'], thinking_budget, cfg),
+        )
+    return build
 
 
 # Output-token cap for the JSON-returning calls (intent eval, preview).
@@ -659,6 +764,69 @@ def get_llm_config(datastore) -> dict | None:
     if not cfg.get('model'):
         return None
     return cfg
+
+
+def _parse_fallback_models(value) -> list:
+    """Fallback model names from a list, or a comma / newline separated string. Blanks and repeats dropped."""
+    if isinstance(value, str):
+        value = value.replace('\n', ',').split(',')
+    models = []
+    for name in value or []:
+        name = (name or '').strip()
+        if name and name not in models:
+            models.append(name)
+    return models
+
+
+def _infer_provider_kind(model: str, api_base: str, primary: dict) -> str:
+    """provider_kind for a fallback (drives the token multiplier and the local thinking switch). Same server as
+    the primary: the primary's. Otherwise from the model prefix: ollama/ is Ollama, openai/ on a custom base is
+    an OpenAI-compatible server."""
+    if (api_base or '') == (primary.get('api_base') or ''):
+        return primary.get('provider_kind') or ''
+    if model.startswith('ollama/') or model.startswith('ollama_chat/'):
+        return 'ollama'
+    if model.startswith('openai/') and api_base:
+        return 'openai_compatible'
+    return ''
+
+
+def get_llm_fallback_configs(datastore, primary: dict | None = None) -> list:
+    """The fallback configs tried in order when a call to the primary model fails, [] when there are none.
+
+    From LLM_FALLBACK_MODELS (comma separated) with LLM_FALLBACK_API_KEY / LLM_FALLBACK_API_BASE when the
+    primary comes from the environment, otherwise from Settings > AI (fallback_models, fallback_api_key,
+    fallback_api_base). A blank fallback key or base means the primary's: the usual case is another model on
+    the same server (the primary model is not loaded, another one is). The primary model itself is never
+    repeated as a fallback.
+    """
+    primary = primary if primary is not None else get_llm_config(datastore)
+    if not primary or not primary.get('model'):
+        return []
+    if llm_configured_via_env():
+        models = _parse_fallback_models(os.getenv('LLM_FALLBACK_MODELS', ''))
+        api_key = os.getenv('LLM_FALLBACK_API_KEY', '').strip()
+        api_base = os.getenv('LLM_FALLBACK_API_BASE', '').strip()
+    else:
+        stored = datastore.data['settings']['application'].get('llm') or {}
+        models = _parse_fallback_models(stored.get('fallback_models'))
+        api_key = (stored.get('fallback_api_key') or '').strip()
+        api_base = (stored.get('fallback_api_base') or '').strip()
+    base = api_base or primary.get('api_base') or ''
+    # A key belongs to its server: a fallback on another server does not get the primary's key
+    key = api_key or (primary.get('api_key') or '' if not api_base or api_base == (primary.get('api_base') or '') else '')
+    configs = []
+    for model in models:
+        if model == primary.get('model') and base == (primary.get('api_base') or ''):
+            continue
+        configs.append({
+            **{k: primary[k] for k in ('local_token_multiplier', 'local_thinking_off') if k in primary},
+            'model': model,
+            'api_key': key,
+            'api_base': base,
+            'provider_kind': _infer_provider_kind(model, base, primary),
+        })
+    return configs
 
 
 def llm_configured_via_env() -> bool:
@@ -1034,27 +1202,18 @@ def summarise_change(watch, datastore, diff: str, current_snapshot: str = '') ->
             status='budget_exceeded', coverage='partial' if diff_truncated else 'complete',
             model=cfg.get('model', ''), error='Monthly or per-watch AI token budget reached.',
         )
-    _extra_body = _thinking_extra_body(cfg['model'], settings.thinking_budget, cfg)
-
     try:
         _resp = measured_completion('summary', datastore, watch,
-            model=cfg['model'],
-            messages=[
-                _cached_system(system_prompt, model=cfg['model']),
-                {'role': 'user', 'content': user_prompt},
-            ],
-            api_key=cfg.get('api_key'),
-            api_base=cfg.get('api_base'),
-            timeout=resolve_llm_timeout(cfg),
-            max_tokens=apply_local_token_multiplier(
+            llm_cfg=cfg,
+            build=chat_completion_args(
+                system_prompt, user_prompt,
                 _summary_max_tokens(diff, max_cap=settings.max_summary_tokens),
-                cfg,
+                settings.thinking_budget,
             ),
-            extra_body=_extra_body,
             debug=settings.debug,
         )
         summary = _resp.text.strip()
-        record_usage('summary', datastore, watch, _resp, model=cfg['model'], cfg=cfg)
+        record_usage('summary', datastore, watch, _resp, model=_resp.model or cfg['model'], cfg=cfg)
         coverage = 'partial' if diff_truncated or _resp.finish_reason == 'length' else 'complete'
         status = 'incomplete' if diff_truncated or _resp.finish_reason == 'length' else 'ok'
         if status == 'incomplete':
@@ -1064,7 +1223,7 @@ def summarise_change(watch, datastore, diff: str, current_snapshot: str = '') ->
             f"summary={summary[:80]}"
         )
         return _summary_result(
-            text=summary, status=status, coverage=coverage, model=cfg.get('model', ''),
+            text=summary, status=status, coverage=coverage, model=_resp.model or cfg.get('model', ''),
             finish_reason=_resp.finish_reason, usage_reported=_resp.usage_reported,
             error='The AI summary was cut short.' if not summary and status == 'incomplete' else '',
         )
@@ -1118,23 +1277,15 @@ def preview_extract(watch, datastore, content: str) -> dict | None:
 
     try:
         _resp = measured_completion('preview', datastore, watch,
-            model=cfg['model'],
-            messages=[
-                _cached_system(system_prompt, model=cfg['model']),
-                {'role': 'user', 'content': user_prompt},
-            ],
-            api_key=cfg.get('api_key'),
-            api_base=cfg.get('api_base'),
-            timeout=resolve_llm_timeout(cfg),
-            max_tokens=apply_local_token_multiplier(JSON_RESPONSE_MAX_TOKENS, cfg),
-            extra_body=_thinking_extra_body(cfg['model'], settings.thinking_budget, cfg),
+            llm_cfg=cfg,
+            build=chat_completion_args(system_prompt, user_prompt, JSON_RESPONSE_MAX_TOKENS, settings.thinking_budget),
             debug=settings.debug,
         )
-        record_usage('preview', datastore, watch, _resp, model=cfg['model'], cfg=cfg)
+        record_usage('preview', datastore, watch, _resp, model=_resp.model or cfg['model'], cfg=cfg)
         result = parse_preview_response(_resp.text)
         result.update({
             'status': 'incomplete' if _resp.finish_reason == 'length' else 'ok',
-            'coverage': 'complete', 'model': cfg.get('model', ''),
+            'coverage': 'complete', 'model': _resp.model or cfg.get('model', ''),
             'prompt_version': PROMPT_VERSION,
             'finish_reason': _resp.finish_reason,
             'usage_reported': _resp.usage_reported,
@@ -1304,19 +1455,12 @@ def evaluate_change(watch, datastore, diff: str, current_snapshot: str = '', *,
     settings = get_llm_settings(datastore)
     try:
         _resp = measured_completion(operation, datastore, metrics_watch,
-            model=cfg['model'],
-            messages=[
-                _cached_system(system_prompt, model=cfg['model']),
-                {'role': 'user', 'content': user_prompt},
-            ],
-            api_key=cfg.get('api_key'),
-            api_base=cfg.get('api_base'),
-            timeout=resolve_llm_timeout(cfg),
-            max_tokens=apply_local_token_multiplier(JSON_RESPONSE_MAX_TOKENS, cfg),
-            extra_body=_thinking_extra_body(cfg['model'], settings.thinking_budget, cfg),
+            llm_cfg=cfg,
+            build=chat_completion_args(system_prompt, user_prompt, JSON_RESPONSE_MAX_TOKENS, settings.thinking_budget),
             debug=settings.debug,
         )
-        record_usage(operation, datastore, metrics_watch, _resp, model=cfg['model'], cfg=cfg)
+        record_usage(operation, datastore, metrics_watch, _resp, model=_resp.model or cfg['model'], cfg=cfg)
+        answered_by = _resp.model or cfg.get('model', '')
     except Exception as e:
         record_outcome(operation, datastore, metrics_watch, status='fail_open')
         logger.warning(f"LLM evaluation failed for {watch.get('uuid')}: {e}")
@@ -1336,7 +1480,7 @@ def evaluate_change(watch, datastore, diff: str, current_snapshot: str = '', *,
         )
         record_outcome(operation, datastore, metrics_watch, status='fail_open')
         return _evaluation_result(
-            True, '', 'fail_open', coverage, fitted_diff, cfg.get('model', ''),
+            True, '', 'fail_open', coverage, fitted_diff, answered_by,
             finish_reason=_resp.finish_reason, usage_reported=_resp.usage_reported,
             input_tokens=_resp.input_tokens, output_tokens=_resp.output_tokens,
             total_tokens=_resp.total_tokens,
@@ -1349,14 +1493,14 @@ def evaluate_change(watch, datastore, diff: str, current_snapshot: str = '', *,
         record_outcome(operation, datastore, metrics_watch, status='incomplete')
         return _evaluation_result(
             True, parsed.get('summary', ''), 'incomplete', coverage, fitted_diff,
-            cfg.get('model', ''), finish_reason=_resp.finish_reason,
+            answered_by, finish_reason=_resp.finish_reason,
             usage_reported=_resp.usage_reported, input_tokens=_resp.input_tokens,
             output_tokens=_resp.output_tokens, total_tokens=_resp.total_tokens,
         )
 
     result = _evaluation_result(
         parsed['important'], parsed['summary'], status, coverage, fitted_diff,
-        cfg.get('model', ''), finish_reason=_resp.finish_reason,
+        answered_by, finish_reason=_resp.finish_reason,
         usage_reported=_resp.usage_reported, input_tokens=_resp.input_tokens,
         output_tokens=_resp.output_tokens, total_tokens=_resp.total_tokens,
     )

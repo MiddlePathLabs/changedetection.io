@@ -72,6 +72,8 @@ class CompletionResult:
     input_tokens: int
     output_tokens: int
     usage_reported: bool
+    # The model that answered - not the configured primary when a fallback stepped in
+    model: str = ''
 
     @property
     def usage(self) -> dict:
@@ -345,6 +347,7 @@ def completion(  # noqa: C901
                 input_tokens=_accum_in,
                 output_tokens=_accum_out,
                 usage_reported=_usage_reported,
+                model=model or '',
             )
 
         except Exception as e:
