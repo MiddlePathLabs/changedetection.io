@@ -1,9 +1,13 @@
 from collections import OrderedDict
 
-from changedetectionio.notification import USE_SYSTEM_DEFAULT_NOTIFICATION_FORMAT_FOR_WATCH
+from changedetectionio.notification import (
+    GROUP_NOTIFICATION_MODE_ADD,
+    GROUP_NOTIFICATION_MODE_FALLBACK,
+    USE_SYSTEM_DEFAULT_NOTIFICATION_FORMAT_FOR_WATCH,
+)
 from changedetectionio.notification_service import (
     NotificationService,
-    _get_content_notification_configs,
+    notification_senders,
     watch_will_send_content_changed_notification,
 )
 
@@ -45,7 +49,8 @@ def _watch(**values):
     })
 
 
-def _two_notification_groups():
+def _two_notification_groups(mode=GROUP_NOTIFICATION_MODE_ADD):
+    # Groups that each send their own notification are 'add' groups (upstream's group notification modes)
     return OrderedDict({
         'telegram-group': {
             'notification_urls': ['tgram://token/chat'],
@@ -53,6 +58,7 @@ def _two_notification_groups():
             'notification_body': 'Telegram body',
             'notification_format': 'html',
             'notification_muted': False,
+            'notification_group_mode': mode,
         },
         'post-group': {
             'notification_urls': ['json://example.com/hook'],
@@ -60,6 +66,7 @@ def _two_notification_groups():
             'notification_body': '{"event": "changed"}',
             'notification_format': 'text',
             'notification_muted': False,
+            'notification_group_mode': mode,
         },
     })
 
@@ -68,7 +75,7 @@ def test_each_notification_group_resolves_as_a_complete_config():
     watch = _watch()
     datastore = FakeDatastore(watch, _two_notification_groups())
 
-    configs = _get_content_notification_configs(datastore, watch)
+    configs = notification_senders(datastore, watch)
 
     assert configs == [
         {
@@ -122,7 +129,7 @@ def test_group_fields_do_not_leak_between_notification_groups():
     tags['post-group']['notification_body'] = ''
     datastore = FakeDatastore(watch, tags)
 
-    configs = _get_content_notification_configs(datastore, watch)
+    configs = notification_senders(datastore, watch)
 
     assert configs[1]['notification_title'] == 'Global title'
     assert configs[1]['notification_body'] == 'Global body'
@@ -134,7 +141,7 @@ def test_muted_notification_groups_are_skipped():
     tags['telegram-group']['notification_muted'] = True
     datastore = FakeDatastore(watch, tags)
 
-    configs = _get_content_notification_configs(datastore, watch)
+    configs = notification_senders(datastore, watch)
 
     assert [config['notification_urls'] for config in configs] == [
         ['json://example.com/hook'],
@@ -151,7 +158,7 @@ def test_group_system_default_format_uses_global_format():
         application={'notification_format': 'markdown'},
     )
 
-    configs = _get_content_notification_configs(datastore, watch)
+    configs = notification_senders(datastore, watch)
 
     assert configs[0]['notification_format'] == 'markdown'
 
@@ -177,7 +184,7 @@ def test_watch_fields_override_global_notification_fallback():
         },
     )
 
-    configs = _get_content_notification_configs(datastore, watch)
+    configs = notification_senders(datastore, watch)
 
     assert configs == [{
         'notification_urls': ['mailto://user:password@example.com'],
@@ -187,20 +194,35 @@ def test_watch_fields_override_global_notification_fallback():
     }]
 
 
-def test_watch_notification_urls_keep_priority_over_notification_groups():
-    watch = _watch(
+def _watch_with_own_urls():
+    return _watch(
         notification_urls=['mailto://user:password@example.com'],
         notification_title='Watch title',
         notification_body='Watch body',
         notification_format='markdown',
     )
+
+
+WATCH_SENDER = {
+    'notification_urls': ['mailto://user:password@example.com'],
+    'notification_title': 'Watch title',
+    'notification_body': 'Watch body',
+    'notification_format': 'markdown',
+}
+
+
+def test_watch_notification_urls_keep_priority_over_fallback_groups():
+    watch = _watch_with_own_urls()
+    datastore = FakeDatastore(watch, _two_notification_groups(mode=GROUP_NOTIFICATION_MODE_FALLBACK))
+
+    assert notification_senders(datastore, watch) == [WATCH_SENDER]
+
+
+def test_add_groups_send_as_well_as_the_watch():
+    watch = _watch_with_own_urls()
     datastore = FakeDatastore(watch, _two_notification_groups())
 
-    configs = _get_content_notification_configs(datastore, watch)
+    configs = notification_senders(datastore, watch)
 
-    assert configs == [{
-        'notification_urls': ['mailto://user:password@example.com'],
-        'notification_title': 'Watch title',
-        'notification_body': 'Watch body',
-        'notification_format': 'markdown',
-    }]
+    assert configs[0] == WATCH_SENDER
+    assert [c['notification_urls'] for c in configs[1:]] == [['tgram://token/chat'], ['json://example.com/hook']]

@@ -14,12 +14,32 @@ import time
 from changedetectionio.notification import default_notification_format, valid_notification_formats
 
 
-def _check_cascading_vars(datastore, var_name, watch):
+def _group_notification_mode(tag):
+    """How this group's notification settings are used, see GROUP_NOTIFICATION_MODE_* - anything unknown or
+    unset is 'off', the group's notification settings are not used. (Groups saved before 'off' existed were given
+    their mode by the datastore update, see group_notification_mode_for_older_data())"""
+    from changedetectionio.notification import (
+        GROUP_NOTIFICATION_MODE_ADD,
+        GROUP_NOTIFICATION_MODE_FALLBACK,
+        GROUP_NOTIFICATION_MODE_OFF,
+        GROUP_NOTIFICATION_MODE_REPLACE,
+    )
+    mode = tag.get('notification_group_mode')
+    if mode in (GROUP_NOTIFICATION_MODE_FALLBACK, GROUP_NOTIFICATION_MODE_ADD, GROUP_NOTIFICATION_MODE_REPLACE):
+        return mode
+    return GROUP_NOTIFICATION_MODE_OFF
+
+
+def _check_cascading_vars(datastore, var_name, watch, system_fallback=True):
     """
     Check notification variables in cascading priority:
     Individual watch settings > Tag settings > Global settings
+
+    Groups that send their notification on their own (see notification_senders()) are not
+    part of this lookup. system_fallback=False stops before the global settings.
     """
     from changedetectionio.notification import (
+        GROUP_NOTIFICATION_MODE_FALLBACK,
         USE_SYSTEM_DEFAULT_NOTIFICATION_FORMAT_FOR_WATCH,
         default_notification_body,
         default_notification_title
@@ -36,9 +56,14 @@ def _check_cascading_vars(datastore, var_name, watch):
     tags = datastore.get_all_tags_for_watch(uuid=watch.get('uuid'))
     if tags:
         for tag_uuid, tag in tags.items():
+            if _group_notification_mode(tag) != GROUP_NOTIFICATION_MODE_FALLBACK:
+                continue
             v = tag.get(var_name)
             if v and not tag.get('notification_muted'):
                 return v
+
+    if not system_fallback:
+        return None
 
     if datastore.data['settings']['application'].get(var_name):
         return datastore.data['settings']['application'].get(var_name)
@@ -54,80 +79,87 @@ def _check_cascading_vars(datastore, var_name, watch):
     return None
 
 
-def _get_notification_default(datastore, var_name):
-    """Resolve a notification field from global settings, then built-in defaults."""
-    from changedetectionio.notification import (
-        default_notification_body,
-        default_notification_title,
-    )
+def error_notification_senders(datastore, watch):
+    """Where an error alert about this watch goes (a filter that is no longer on the page, a browser step that
+    could not be run), as a list of dicts holding notification_urls and notification_format.
 
-    value = datastore.data['settings']['application'].get(var_name)
-    if value:
-        return value
-
-    if var_name == 'notification_format':
-        return default_notification_format
-    if var_name == 'notification_body':
-        return default_notification_body
-    if var_name == 'notification_title':
-        return default_notification_title
-
-    return None
-
-
-def _get_content_notification_configs(datastore, watch):
-    """Return every notification configuration that applies to a changed watch.
-
-    A watch-level notification URL retains the existing highest-priority behavior.
-    Otherwise, each unmuted tag with notification URLs is a complete notification
-    configuration. This is important because independently cascading each field
-    selects only the first tag URL and can mix templates from unrelated tags.
-    """
-    from changedetectionio.notification import USE_SYSTEM_DEFAULT_NOTIFICATION_FORMAT_FOR_WATCH
-
+    The system-wide "Where to send errors?" list (notification_errors_urls) when it has something, in the system's
+    format. Otherwise wherever a change on this watch is sent, watch > group > system (notification_senders())."""
     if not watch or watch.get('notification_muted'):
         return []
 
-    fields = (
-        'notification_urls',
-        'notification_title',
-        'notification_body',
-        'notification_format',
+    app_settings = datastore.data['settings']['application']
+    error_urls = app_settings.get('notification_errors_urls')
+    if error_urls:
+        logger.info(f"Using the custom error notification destination ('Where to send errors?', {len(error_urls)} URL(s)) "
+                    f"for the error alert of watch {watch.get('uuid')}")
+        return [{
+            'notification_urls': error_urls,
+            'notification_format': app_settings.get('notification_format') or default_notification_format,
+        }]
+
+    senders = notification_senders(datastore, watch)
+    logger.info(f"No custom error notification destination set, the error alert of watch {watch.get('uuid')} goes where "
+                f"its notifications go ({len(senders)} destination(s))")
+    return [{'notification_urls': sender['notification_urls'], 'notification_format': sender['notification_format']}
+            for sender in senders]
+
+
+def notification_senders(datastore, watch):
+    """Every notification a change on this watch sends, as a list of dicts holding
+    notification_urls, notification_title, notification_body and notification_format.
+
+    First the one found by the watch > group > system lookup, exactly as it has always
+    worked. Then one for each of the watch's groups set to send on its own, with that
+    group's own title, body and format (whatever the group leaves empty comes from the
+    system settings). Such a group also stands in for the system-wide URLs, which are only
+    there for when nothing else is sent, and a group set to replace the watch's
+    notifications leaves the first one out altogether.
+    """
+    from changedetectionio.notification import (
+        GROUP_NOTIFICATION_MODE_ADD,
+        GROUP_NOTIFICATION_MODE_REPLACE,
+        USE_SYSTEM_DEFAULT_NOTIFICATION_FORMAT_FOR_WATCH,
+        default_notification_body,
+        default_notification_title,
     )
-
-    # Preserve the established watch > tag > global cascade when the watch has
-    # explicitly configured its own destination(s).
-    if watch.get('notification_urls'):
-        return [{field: _check_cascading_vars(datastore, field, watch) for field in fields}]
-
-    tag_configs = []
-    tags = datastore.get_all_tags_for_watch(uuid=watch.get('uuid')) or {}
-    for tag in tags.values():
-        if tag.get('notification_muted') or not tag.get('notification_urls'):
-            continue
-
-        config = {'notification_urls': tag.get('notification_urls')}
-        for field in fields[1:]:
-            value = tag.get(field)
-            if field == 'notification_format' and value == USE_SYSTEM_DEFAULT_NOTIFICATION_FORMAT_FOR_WATCH:
-                value = None
-            config[field] = value or _get_notification_default(datastore, field)
-        tag_configs.append(config)
-
-    if tag_configs:
-        return tag_configs
-
-    # No notification-enabled tags apply, so retain the original per-field
-    # watch > tag > global cascade. A watch may override the title, body, or
-    # format while inheriting only its destination URL from global settings.
-    fallback_config = {
-        field: _check_cascading_vars(datastore, field, watch)
-        for field in fields
-    }
-    if not fallback_config['notification_urls']:
+    if not watch:
         return []
 
-    return [fallback_config]
+    app_settings = datastore.data['settings']['application']
+    group_senders = []
+    replaces_watch = False
+    for tag in (datastore.get_all_tags_for_watch(uuid=watch.get('uuid')) or {}).values():
+        mode = _group_notification_mode(tag)
+        # Only the groups that send on their own: not one that is off, nor one that is part of the lookup below
+        if mode not in (GROUP_NOTIFICATION_MODE_ADD, GROUP_NOTIFICATION_MODE_REPLACE) or tag.get('notification_muted') or not tag.get('notification_urls'):
+            continue
+        n_format = tag.get('notification_format')
+        if not n_format or n_format == USE_SYSTEM_DEFAULT_NOTIFICATION_FORMAT_FOR_WATCH:
+            n_format = app_settings.get('notification_format') or default_notification_format
+        sender = {
+            'notification_urls': tag.get('notification_urls'),
+            'notification_title': tag.get('notification_title') or app_settings.get('notification_title') or default_notification_title,
+            'notification_body': tag.get('notification_body') or app_settings.get('notification_body') or default_notification_body,
+            'notification_format': n_format,
+        }
+        if sender not in group_senders:
+            group_senders.append(sender)
+        if mode == GROUP_NOTIFICATION_MODE_REPLACE:
+            replaces_watch = True
+
+    senders = []
+    if not replaces_watch:
+        urls = _check_cascading_vars(datastore, 'notification_urls', watch, system_fallback=not group_senders)
+        if urls:
+            senders.append({
+                'notification_urls': urls,
+                'notification_title': _check_cascading_vars(datastore, 'notification_title', watch),
+                'notification_body': _check_cascading_vars(datastore, 'notification_body', watch),
+                'notification_format': _check_cascading_vars(datastore, 'notification_format', watch),
+            })
+
+    return senders + [s for s in group_senders if s not in senders]
 
 
 def watch_will_send_content_changed_notification(datastore, watch):
@@ -135,13 +167,15 @@ def watch_will_send_content_changed_notification(datastore, watch):
     delivered for this watch?
 
     This mirrors exactly the decision the worker + send_content_changed_notification()
-    make together: the watch must not be muted, and at least one watch, tag, or global
-    notification configuration must resolve. Anything that wants to know "is a
-    notification going to fire?" (e.g. the worker deciding whether to spend tokens
-    pre-computing the LLM change summary that fills the notification body) should ask
-    here, so the answer can never drift from what actually gets sent.
+    make together: the watch must not be muted, and notification_senders() must find
+    somewhere to send it. Anything that wants to know "is a notification
+    going to fire?" (e.g. the worker deciding whether to spend tokens pre-computing the
+    LLM change summary that fills the notification body) should ask here, so the answer
+    can never drift from what actually gets sent.
     """
-    return bool(_get_content_notification_configs(datastore, watch))
+    if not watch or watch.get('notification_muted'):
+        return False
+    return bool(notification_senders(datastore, watch))
 
 
 class FormattableTimestamp(str):
@@ -521,30 +555,37 @@ class NotificationService:
                 "History index had 2 or more, but only 1 date loaded, timestamps were not unique? maybe two of the same timestamps got written, needs more delay?"
             )
 
-        notification_configs = _get_content_notification_configs(self.datastore, watch)
-        if not notification_configs:
-            return False
+        # One notification per sender - the watch > group > system lookup as ever, plus any
+        # group that sends on its own (see notification_senders())
+        senders = notification_senders(self.datastore, watch)
+        queued = False
+        if senders:
+            queued = True
 
-        count = watch.get('notification_alert_count', 0) + 1
-        self.datastore.update_watch(uuid=watch_uuid, update_obj={'notification_alert_count': count})
+            count = watch.get('notification_alert_count', 0) + 1
+            self.datastore.update_watch(uuid=watch_uuid, update_obj={'notification_alert_count': count})
 
-        for config in notification_configs:
-            n_object = NotificationContextData(config)
-            # Attach LLM results so notification tokens render correctly
-            n_object['_llm_result'] = watch.get('_llm_result')
-            n_object['_llm_intent'] = watch.get('_llm_intent', '')
-            n_object['_llm_change_summary'] = watch.get('_llm_change_summary', '')
-            n_object['_llm_summary_result'] = watch.get('_llm_summary_result')
-            self.queue_notification_for_watch(n_object=n_object, watch=watch)
+            for sender in senders:
+                n_object = NotificationContextData()
+                n_object.update(sender)
 
-        return True
+                # Attach LLM results so notification tokens render correctly
+                n_object['_llm_result'] = watch.get('_llm_result')
+                n_object['_llm_intent'] = watch.get('_llm_intent', '')
+                n_object['_llm_change_summary'] = watch.get('_llm_change_summary', '')
+                n_object['_llm_summary_result'] = watch.get('_llm_summary_result')
+
+                self.queue_notification_for_watch(n_object=n_object, watch=watch)
+
+        return queued
 
     def send_check_health_notification(self, watch_uuid, recovered=False):
         """Queue a health alert without requiring any saved content snapshots."""
         watch = self.datastore.data['watching'].get(watch_uuid)
         if not watch or self.notification_q is None:
             return False
-        configs = _get_content_notification_configs(self.datastore, watch)
+        # A run of failed checks is an error alert: "Where to send errors?" first, else where its changes go
+        configs = error_notification_senders(self.datastore, watch)
         for config in configs:
             body = ('Checks for {{ watch_url }} are succeeding again.' if recovered else
                     'Checks for {{ watch_url }} failed {{ failed_check_count }} consecutive times.\n\n'
@@ -590,31 +631,35 @@ Edit link: {{{{base_url}}}}/edit/{{{{watch_uuid}}}}
 Thanks - Your omniscient changedetection.io installation.
 """
 
-        n_object = NotificationContextData({
-            'notification_title': 'Changedetection.io - Alert - CSS/xPath filter was not present in the page',
-            'notification_body': body,
-            'notification_format': _check_cascading_vars(self.datastore, 'notification_format', watch),
-        })
-        n_object['markup_text_links_to_html_links'] = (n_object.get('notification_format') or '').startswith('html')
+        if self._queue_error_notification(
+                watch,
+                title='Changedetection.io - Alert - CSS/xPath filter was not present in the page',
+                body=body,
+                extra={'screenshot': None}):
+            logger.debug(f"Sent filter not found notification for {watch_uuid}")
+        else:
+            logger.debug(f"NOT sending filter not found notification for {watch_uuid} - muted, or no notification URLs")
 
-        if len(watch['notification_urls']):
-            n_object['notification_urls'] = watch['notification_urls']
-
-        elif len(self.datastore.data['settings']['application']['notification_urls']):
-            n_object['notification_urls'] = self.datastore.data['settings']['application']['notification_urls']
-
-        # Only prepare to notify if the rules above matched
-        if 'notification_urls' in n_object:
+    def _queue_error_notification(self, watch, title, body, extra=None):
+        """Queue an error alert about this watch to everywhere error_notification_senders() says, True when
+        anything was queued."""
+        senders = error_notification_senders(self.datastore, watch)
+        for sender in senders:
+            n_object = NotificationContextData({
+                'notification_title': title,
+                'notification_body': body,
+                'notification_format': sender['notification_format'],
+                'notification_urls': sender['notification_urls'],
+            })
+            n_object['markup_text_links_to_html_links'] = (n_object.get('notification_format') or '').startswith('html')
             n_object.update({
                 'watch_url': watch['url'],
                 'watch_open_url': watch.open_link_override or watch['url'],
-                'uuid': watch_uuid,
-                'screenshot': None
+                'uuid': watch.get('uuid'),
             })
+            n_object.update(extra or {})
             self.notification_q.put(n_object)
-            logger.debug(f"Sent filter not found notification for {watch_uuid}")
-        else:
-            logger.debug(f"NOT sending filter not found notification for {watch_uuid} - no notification URLs")
+        return bool(senders)
 
     def send_step_failure_notification(self, watch_uuid, step_n):
         """
@@ -640,27 +685,10 @@ Edit link: {{{{base_url}}}}/edit/{{{{watch_uuid}}}}
 Thanks - Your omniscient changedetection.io installation.
 """
 
-        n_object = NotificationContextData({
-            'notification_title': f"Changedetection.io - Alert - Browser step at position {step} could not be run",
-            'notification_body': body,
-            'notification_format': _check_cascading_vars(self.datastore, 'notification_format', watch),
-        })
-        n_object['markup_text_links_to_html_links'] = (n_object.get('notification_format') or '').startswith('html')
-
-        if len(watch['notification_urls']):
-            n_object['notification_urls'] = watch['notification_urls']
-
-        elif len(self.datastore.data['settings']['application']['notification_urls']):
-            n_object['notification_urls'] = self.datastore.data['settings']['application']['notification_urls']
-
-        # Only prepare to notify if the rules above matched
-        if 'notification_urls' in n_object:
-            n_object.update({
-                'watch_url': watch['url'],
-                'watch_open_url': watch.open_link_override or watch['url'],
-                'uuid': watch_uuid
-            })
-            self.notification_q.put(n_object)
+        if self._queue_error_notification(
+                watch,
+                title=f"Changedetection.io - Alert - Browser step at position {step} could not be run",
+                body=body):
             logger.error(f"Sent step not found notification for {watch_uuid}")
 
 

@@ -40,6 +40,48 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         tags = datastore.data['settings']['application'].get('tags', {})
         return [(tag_uuid, tags[tag_uuid]) for tag_uuid in watch.get('tags', []) if tag_uuid in tags]
 
+    def _fetch_route_for_edit_page(watch, datastore, form) -> dict:
+        """The watch's fetch method and proxy after its groups (or a plugin) had their say, with the label of
+        each so the Request tab can say who decided and what. Same lookup the check uses."""
+        from changedetectionio.pluggy_interface import resolve_fetch_route
+
+        route = resolve_fetch_route(watch, datastore)
+        fetch_backend_labels = dict(form.fetch_backend.choices)
+        proxy_list = datastore.proxy_list or {}
+        for setting, labels in (('fetch_backend', fetch_backend_labels),
+                                ('proxy', {key: proxy.get('label') for key, proxy in proxy_list.items()})):
+            decided = route['changed_by'].get(setting)
+            if isinstance(decided, dict):
+                decided['value_label'] = str(labels.get(route[setting]) or route[setting])
+        return route
+
+    def _recheck_time_for_edit_page(watch, datastore):
+        """The group that decides this watch's recheck interval and time schedule, with a label of what it set,
+        None when they are the watch's own or the system's. Same lookup the scheduler uses."""
+        from flask import current_app
+        from changedetectionio.model.group_settings import (
+            group_time_schedule_limit,
+            groups_with_recheck_time,
+            recheck_time_group_choice,
+        )
+
+        choice = recheck_time_group_choice(watch, groups_with_recheck_time(datastore))
+        if not choice:
+            return None
+
+        parts = []
+        if choice.value:
+            parts.append(current_app.jinja_env.filters['format_duration'](choice.value))
+        if group_time_schedule_limit(choice.group):
+            parts.append(gettext('Schedule time limits'))
+
+        return {
+            'label': choice.group.get('title'),
+            'group_uuid': choice.group.get('uuid'),
+            'replaces_watch': choice.replaces_watch,
+            'value_label': ' + '.join(parts),
+        }
+
     def _resolve_llm_group_overrides(watch, datastore) -> dict:
         """
         For each LLM field (llm_intent, llm_change_summary): if the watch has no own
@@ -312,8 +354,11 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 if type(form.data.get('tags')) == list:
                     extra_update_obj['tags'] = form.data.get('tags')
                 else:
-                    for t in form.data.get('tags').split(','):
-                        tag_uuids.append(datastore.add_tag(title=t))
+                    for t in datastore.group_names_in(form.data.get('tags')):
+                        # An empty name ("a, , b" or a comma at the end) is not a group
+                        tag_uuid = datastore.add_tag(title=t)
+                        if tag_uuid and tag_uuid not in tag_uuids:
+                            tag_uuids.append(tag_uuid)
                     extra_update_obj['tags'] = tag_uuids
 
             plugin_field_names = {section['field_name'] for section in plugin_request_settings}
@@ -334,6 +379,10 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
 
             flash(gettext("Updated watch - unpaused!") if request.args.get('unpause_on_save') else gettext("Updated watch."))
 
+            # The watch list in other tabs: its row there shows the new groups, title ... without a reload
+            from blinker import signal
+            signal('watches_changed').send(uuids=[uuid])
+
             # Cleanup any browsersteps session for this watch
             try:
                 from changedetectionio.blueprint.browser_steps import cleanup_session_for_watch
@@ -347,7 +396,15 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             is_in_schedule = True
             watch = datastore.data['watching'].get(uuid)
 
-            if watch.get('time_between_check_use_default'):
+            from changedetectionio.model.group_settings import (
+                group_time_schedule_limit,
+                groups_with_recheck_time,
+                recheck_time_group_choice,
+            )
+            group_recheck_time = recheck_time_group_choice(watch, groups_with_recheck_time(datastore))
+            if group_recheck_time:
+                time_schedule_limit = group_time_schedule_limit(group_recheck_time.group) or {}
+            elif watch.get('time_between_check_use_default'):
                 time_schedule_limit = datastore.data['settings']['requests'].get('time_schedule_limit') or {}
             else:
                 time_schedule_limit = watch.get('time_schedule_limit') or {}
@@ -450,6 +507,10 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 # LLM intent context
                 'llm_configured': bool(_get_llm_config(datastore)),
                 'llm_group_overrides': _resolve_llm_group_overrides(watch, datastore),
+                # Which fetch method and proxy the watch really uses, and who decided (a group, a plugin)
+                'fetch_route': _fetch_route_for_edit_page(watch, datastore, form),
+                # Same for the recheck interval and time schedule
+                'recheck_time_decided': _recheck_time_for_edit_page(watch, datastore),
             }
 
             included_content = None

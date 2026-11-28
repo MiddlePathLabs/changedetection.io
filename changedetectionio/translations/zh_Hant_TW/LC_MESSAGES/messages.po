@@ -22,6 +22,10 @@ msgstr ""
 msgid "Adding a watch with a browser needs an interactive browser (screenshots + element data) - none is configured."
 msgstr "使用瀏覽器新增監測任務需要互動式瀏覽器（螢幕截圖 + 元素資料）— 目前未設定任何瀏覽器。"
 
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Add watch"
+msgstr ""
+
 #: changedetectionio/blueprint/add_watch_ui/browser_config.py
 #, python-format
 msgid "System settings default (%(browser)s)"
@@ -93,6 +97,7 @@ msgstr "例如：當產品到貨或缺貨、交期變更超過 1 週，或出現
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Watch group / tag"
 msgstr "群組 / 標籤"
 
@@ -115,6 +120,11 @@ msgstr "已達備份數量上限，請移除部分備份"
 #: changedetectionio/blueprint/backups/__init__.py
 msgid "Backup building in background, check back in a few minutes."
 msgstr "正在背景建立備份，請稍後再回來查看。"
+
+#: changedetectionio/blueprint/backups/__init__.py changedetectionio/blueprint/backups/restore.py
+#: changedetectionio/blueprint/settings/templates/settings-tabs.html
+msgid "Backups"
+msgstr "備份"
 
 #: changedetectionio/blueprint/backups/__init__.py
 msgid "Backups were deleted."
@@ -148,6 +158,11 @@ msgstr "取代相同 UUID 的現有監測任務"
 msgid "Restore backup"
 msgstr "還原備份"
 
+#: changedetectionio/blueprint/backups/restore.py changedetectionio/blueprint/backups/templates/backup_create.html
+#: changedetectionio/blueprint/backups/templates/backup_restore.html
+msgid "Restore"
+msgstr "還原"
+
 #: changedetectionio/blueprint/backups/restore.py
 msgid "A restore is already running, check back in a few minutes"
 msgstr "還原正在執行中，請稍後再回來查看"
@@ -177,11 +192,6 @@ msgstr "已在背景開始還原，請稍後再回來查看。"
 #: changedetectionio/blueprint/backups/templates/backup_restore.html
 msgid "Create"
 msgstr "建立"
-
-#: changedetectionio/blueprint/backups/templates/backup_create.html
-#: changedetectionio/blueprint/backups/templates/backup_restore.html
-msgid "Restore"
-msgstr "還原"
 
 #: changedetectionio/blueprint/backups/templates/backup_create.html
 msgid "A backup is running!"
@@ -239,6 +249,11 @@ msgstr "包含備份中找到的所有監測任務？"
 #: changedetectionio/blueprint/backups/templates/backup_restore.html
 msgid "Replace any existing watches of the same UUID?"
 msgstr "是否取代任何相同 UUID 的現有監測任務？"
+
+#: changedetectionio/blueprint/imports/__init__.py changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/templates/sidebar-nav.html
+msgid "Import"
+msgstr "匯入"
 
 #: changedetectionio/blueprint/imports/importer.py
 msgid "Importing 5,000 of the first URLs from your list, the rest can be imported again."
@@ -380,10 +395,6 @@ msgstr "群組 / 標籤名稱"
 msgid "Recheck time (minutes)"
 msgstr "複查時間（分鐘）"
 
-#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/templates/sidebar-nav.html
-msgid "Import"
-msgstr "匯入"
-
 #: changedetectionio/blueprint/mcp/oauth/templates/mcp-oauth-consent.html
 msgid "Sign-in failed"
 msgstr "登入失敗"
@@ -509,9 +520,19 @@ msgstr "設定已更新。"
 msgid "An error occurred, please see below."
 msgstr "發生錯誤，請參見下方。"
 
+#: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
+msgid "Settings"
+msgstr "設定"
+
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "API Key was regenerated."
 msgstr "API 金鑰已重新產生。"
+
+#: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/templates/notification-log.html
+msgid "Notification debug log"
+msgstr "通知除錯記錄"
 
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "Automatic scheduling paused - checks will not be queued."
@@ -528,6 +549,12 @@ msgstr "所有通知已靜音。"
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "All notifications unmuted."
 msgstr "所有通知已取消靜音。"
+
+#: changedetectionio/blueprint/settings/llm/__init__.py
+#: changedetectionio/blueprint/settings/llm/templates/settings-ai-tabs.html
+#: changedetectionio/blueprint/settings/templates/settings-tabs.html
+msgid "AI / LLM / MCP"
+msgstr ""
 
 #: changedetectionio/blueprint/settings/llm/__init__.py
 msgid "MCP settings saved."
@@ -866,10 +893,6 @@ msgstr "是否移除 AI / LLM 設定？"
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "This will remove your saved AI provider, model, and API key."
 msgstr "這將會移除您儲存的 AI 供應商、模型和 API 金鑰。"
-
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
-msgid "Remove"
-msgstr "移除"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Remove provider"
@@ -1296,10 +1319,6 @@ msgstr "連線：%(method)s"
 msgid "Token"
 msgstr "權杖"
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/templates/menu.html
-msgid "Settings"
-msgstr "設定"
-
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 msgid ""
 "MCP (Model Context Protocol) is an open standard that lets AI assistants such as Claude, ChatGPT, Cursor and VS Code "
@@ -1625,11 +1644,6 @@ msgid "Done"
 msgstr "完成"
 
 #: changedetectionio/blueprint/settings/llm/templates/settings-ai-tabs.html
-#: changedetectionio/blueprint/settings/templates/settings-tabs.html
-msgid "AI / LLM / MCP"
-msgstr ""
-
-#: changedetectionio/blueprint/settings/llm/templates/settings-ai-tabs.html
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI / LLM"
 msgstr "AI / LLM"
@@ -1658,6 +1672,20 @@ msgstr "預設通知"
 msgid "These notifications apply to all web page watches, or you can configure them per group or per watch separately."
 msgstr "這些通知套用至所有網頁監測任務，或者您也可以個別針對每個群組或每個監測任務進行設定。"
 
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+msgid "Where to send errors?"
+msgstr "錯誤要傳送到哪裡?"
+
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+msgid ""
+"Alerts about a watch that needs attention (a filter that is no longer on the page, a browser step that could not be "
+"run) are sent here."
+msgstr "需要注意的監測任務的警示(頁面上已不存在的篩選器、無法執行的瀏覽器步驟)會傳送到這裡。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+msgid "Leave empty to send them wherever the notifications of that watch go."
+msgstr "留空則傳送到該監測任務通知的目的地。"
+
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 msgid "Base URL used for the"
@@ -1681,10 +1709,6 @@ msgid "Back to settings"
 msgstr "返回設定"
 
 #: changedetectionio/blueprint/settings/templates/notification-log.html
-msgid "Notification debug log"
-msgstr "通知除錯記錄"
-
-#: changedetectionio/blueprint/settings/templates/notification-log.html
 msgid "For security this log is emptied on restart."
 msgstr "基於安全考量，此記錄在重啟時會被清空。"
 
@@ -1704,10 +1728,6 @@ msgstr "全域過濾器"
 #: changedetectionio/blueprint/settings/templates/settings-tabs.html
 msgid "UI Options"
 msgstr "介面選項"
-
-#: changedetectionio/blueprint/settings/templates/settings-tabs.html
-msgid "Backups"
-msgstr "備份"
 
 #: changedetectionio/blueprint/settings/templates/settings-tabs.html
 msgid "Time & Date"
@@ -1753,6 +1773,14 @@ msgstr "留空以停用 / 不限制"
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Applies to watches with repeated-failure alerts enabled. Set to 0 to disable failure and recovery alerts."
 msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Remove password?"
+msgstr "移除密碼？"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Anyone who can reach this page will be able to see and change everything, without signing in."
+msgstr "任何能存取此頁面的人都無需登入即可檢視和變更所有內容。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Password protection for your changedetection.io application."
@@ -2109,6 +2137,14 @@ msgstr "啟用的外掛："
 msgid "No plugins active"
 msgstr "無啟用的外掛"
 
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/templates/edit/include_ai_assist.html
+msgid "Groups"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/__init__.py
+msgid "A group name cannot have a comma in it, commas are what goes between several groups."
+msgstr ""
+
 #: changedetectionio/blueprint/tags/__init__.py
 #, python-brace-format
 msgid "The tag \"{}\" already exists"
@@ -2131,12 +2167,34 @@ msgid "All tags deleted, clearing from watches in background"
 msgstr "所有標籤已刪除，正在背景從監測任務中清除"
 
 #: changedetectionio/blueprint/tags/__init__.py
+msgid "Not set - Use system settings default"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/__init__.py
 msgid "Tag not found"
 msgstr "找不到標籤"
+
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
+#: changedetectionio/blueprint/watchlist/__init__.py
+#, python-format
+msgid "Group: %(name)s"
+msgstr "群組：%(name)s"
 
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
 msgstr "已更新"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Don't use"
+msgstr "不使用"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Only if the watch is left on the default"
+msgstr "僅當監測任務保留預設值時"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Instead of the watch's choice"
+msgstr "取代監測任務的選擇"
 
 #: changedetectionio/blueprint/tags/form.py
 msgid "Activate for individual watches in this tag/group?"
@@ -2175,6 +2233,34 @@ msgid "Leave it to each watch"
 msgstr "由個別監測任務自行決定"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Send this group's notifications"
+msgstr "傳送此群組的通知"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Only if the watch has none of its own"
+msgstr "僅當監測任務沒有自己的通知時"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "As well as the watch's own"
+msgstr "與監測任務自己的通知一併傳送"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Instead of the watch's own"
+msgstr "取代監測任務自己的通知"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's fetch method"
+msgstr "使用此群組的抓取方式"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's proxy"
+msgstr "使用此群組的代理"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's recheck time"
+msgstr "使用此群組的檢查間隔"
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Tag name"
 msgstr "標籤名稱"
 
@@ -2182,9 +2268,17 @@ msgstr "標籤名稱"
 msgid "Used for watches in \"Restock & Price detection\" mode"
 msgstr ""
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Note: a watch in several groups follows the first group in its list that has this switched on."
+msgstr ""
+
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "Filters & Triggers"
 msgstr "過濾器與觸發器"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
+msgid "Request"
+msgstr "請求"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid ""
@@ -2212,6 +2306,31 @@ msgstr "這些設定會<strong><i>新增</i></strong>至任何現有的監測設
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "Text filtering"
 msgstr "文字過濾"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"What is set here is not used until it is switched on, so it can be set up ahead of time. A watch in several groups "
+"takes the first group that is switched on."
+msgstr "此處的設定在開啟之前不會被使用，因此可以預先設定。屬於多個群組的監測任務使用第一個已開啟的群組。"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+#, python-format
+msgid ""
+"Getting <code>403 Access Denied</code>? Set up the <a href=\"%(url)s\">Web Unlocker proxy with Bright Data</a>, "
+"choose it below, and put those watches in this group."
+msgstr ""
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
+msgid "The interval/amount of time between each check."
+msgstr "每次檢查之間的間隔 / 時間量。"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Leave empty to keep the system default and only use the time schedule below."
+msgstr "留空則維持系統預設間隔，僅使用下方的排程。"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "The last two send this group's notification separately, with the title, body and format set here."
+msgstr "後兩項會以此處設定的標題、內文與格式另外傳送此群組的通知。"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "Use with caution!"
@@ -2278,6 +2397,10 @@ msgstr "刪除群組？"
 #, python-format
 msgid "<p>Are you sure you want to delete group <strong>%(title)s</strong>?</p><p>This action cannot be undone.</p>"
 msgstr "<p>您確定要刪除群組 <strong>%(title)s</strong> 嗎？</p><p>此動作無法復原。</p>"
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "<p>Only the group is deleted, its watches are kept.</p>"
+msgstr ""
 
 #: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/templates/edit.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/base.html
@@ -2384,6 +2507,10 @@ msgstr "選擇了無效的代理伺服器"
 msgid "{} watches were tagged"
 msgstr "{} 個監測任務已加上標籤"
 
+#: changedetectionio/blueprint/ui/__init__.py
+msgid "No group name given"
+msgstr "未填寫群組名稱"
+
 #: changedetectionio/blueprint/ui/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 msgid "Watch not found"
 msgstr "找不到監測任務"
@@ -2405,6 +2532,10 @@ msgstr "已在背景開始清除歷史記錄"
 msgid "Incorrect confirmation text."
 msgstr "確認文字不正確。"
 
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Clear Histories"
+msgstr "清除歷史記錄"
+
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-brace-format
 msgid "The watch by UUID {} does not exist."
@@ -2423,18 +2554,20 @@ msgid "Watch is already queued or being checked."
 msgstr "監測任務已在佇列中或正在檢查。"
 
 #: changedetectionio/blueprint/ui/__init__.py
-msgid "Queued 1 watch for rechecking."
-msgstr "已將 1 個監測任務排入複查佇列。"
+#, python-format
+msgid "Queued %(count)s watch for rechecking"
+msgid_plural "Queued %(count)s watches for rechecking"
+msgstr[0] "已將 %(count)s 個監測任務排入複查佇列"
+
+#. TRANSLATORS: sentence-final full stop
+#: changedetectionio/blueprint/ui/__init__.py
+msgid "."
+msgstr "。"
 
 #: changedetectionio/blueprint/ui/__init__.py
-#, python-brace-format
-msgid "Queued {count} watches for rechecking ({skipped_count} already queued or running)."
-msgstr "已將 {count} 個監測任務排入複查佇列（{skipped_count} 個已在佇列中或正在執行）。"
-
-#: changedetectionio/blueprint/ui/__init__.py
-#, python-brace-format
-msgid "Queued {} watches for rechecking."
-msgstr "已將 {} 個監測任務排入複查佇列。"
+#, python-format
+msgid " (%(skipped_count)s already queued or running)"
+msgstr "（%(skipped_count)s 個已在佇列中或正在執行）"
 
 #: changedetectionio/blueprint/ui/__init__.py
 msgid "Queueing watches for rechecking in background..."
@@ -2461,6 +2594,10 @@ msgstr "歷史記錄不足（需要 2 個快照）以顯示此監測任務的差
 #, python-format
 msgid "Monthly AI token budget of %(budget)s tokens reached (%(used)s used). Resets next month."
 msgstr "已達到每月 %(budget)s 權杖的 AI 權杖配額（已使用 %(used)s）。將於下個月重設。"
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/templates/_helpers.html
+msgid "Schedule time limits"
+msgstr "排程時間限制"
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
@@ -2511,9 +2648,10 @@ msgstr "已更新監測任務。"
 msgid "Preview unavailable - No fetch/check completed or triggers not reached"
 msgstr "預覽無法使用 - 未完成抓取 / 檢查或未達到觸發條件"
 
-#: changedetectionio/blueprint/ui/preview.py
-msgid "Diff"
-msgstr "差異"
+#: changedetectionio/blueprint/ui/preview.py changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/processors/image_ssim_diff/preview.py
+msgid "Preview"
+msgstr "預覽"
 
 #: changedetectionio/blueprint/ui/queue.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-brace-format
@@ -2523,6 +2661,10 @@ msgstr "顯示第 <b>{start} - {end}</b> 筆 {record_name}，共 <b>{total}</b> 
 #: changedetectionio/blueprint/ui/queue.py
 msgid "queued items"
 msgstr "個排程項目"
+
+#: changedetectionio/blueprint/ui/queue.py changedetectionio/blueprint/ui/templates/queue.html
+msgid "Check queue"
+msgstr "檢查佇列"
 
 #: changedetectionio/blueprint/ui/queue.py
 #, python-brace-format
@@ -2985,8 +3127,24 @@ msgid "Screenshot requires Playwright/WebDriver enabled"
 msgstr "截圖需要啟用 Playwright / WebDriver"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Request"
-msgstr "請求"
+#, python-format
+msgid "Decided by group <a href=\"%(url)s\">%(name)s</a>: <strong>%(value)s</strong>"
+msgstr "由群組 <a href=\"%(url)s\">%(name)s</a> 決定：<strong>%(value)s</strong>"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "From group <a href=\"%(url)s\">%(name)s</a>: <strong>%(value)s</strong>"
+msgstr "來自群組 <a href=\"%(url)s\">%(name)s</a>：<strong>%(value)s</strong>"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "Decided by %(name)s: %(value)s"
+msgstr "由 %(name)s 決定：%(value)s"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "Watch: %(name)s"
+msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Browser Steps"
@@ -3040,10 +3198,6 @@ msgstr "額外網頁標題與連結選項"
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Optional - links in the list, history and notifications open this URL instead. Does not change the URL being checked."
 msgstr "選填 - 列表、歷史記錄與通知中的連結將改為開啟此 URL。這不會變更正在檢查的 URL。"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
-msgid "The interval/amount of time between each check."
-msgstr "每次檢查之間的間隔 / 時間量。"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
@@ -3436,10 +3590,6 @@ msgid "Nothing running"
 msgstr "無執行中的項目"
 
 #: changedetectionio/blueprint/ui/templates/queue.html
-msgid "Check queue"
-msgstr "檢查佇列"
-
-#: changedetectionio/blueprint/ui/templates/queue.html
 msgid "Live view of what the workers are doing right now and what is waiting in line."
 msgstr "即時查看工作程序目前正在執行的操作以及正在排隊等候的項目。"
 
@@ -3537,36 +3687,6 @@ msgstr ""
 msgid "Create a link to share watch config with others"
 msgstr "建立連結以與他人分享監測任務設定"
 
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Detecting restock and price"
-msgstr "檢測補貨與價格"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Not in stock"
-msgstr "無庫存"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-#: changedetectionio/processors/restock_diff/difference.py
-#: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
-#: changedetectionio/processors/restock_diff/templates/restock_diff/difference.html
-msgid "In stock"
-msgstr "有庫存"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-#: changedetectionio/processors/restock_diff/difference.py
-#: changedetectionio/processors/restock_diff/templates/restock_diff/difference.html
-msgid "Price"
-msgstr "價格"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-#, python-format
-msgid "Price change since previous price (%(prev)s)"
-msgstr "自上次價格以來的價格變更 (%(prev)s)"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "No information"
-msgstr "無資訊"
-
 #. 'Checked' labels the last-checked time column in the watch overview list, not a checkbox state
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
@@ -3591,13 +3711,9 @@ msgid "Summary"
 msgstr "摘要"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-#: changedetectionio/processors/text_json_diff/difference.py
+#: changedetectionio/processors/image_ssim_diff/difference.py changedetectionio/processors/text_json_diff/difference.py
 msgid "History"
 msgstr "歷史記錄"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Preview"
-msgstr "預覽"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Changedetection.io can monitor more than just web-pages! See our plugins!"
@@ -3631,6 +3747,14 @@ msgid "Web page URL"
 msgstr "網頁 URL"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group"
+msgstr "群組"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group name"
+msgstr "群組名稱"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #, python-format
 msgid "%(count)s records selected"
 msgstr "已選取 %(count)s 筆記錄"
@@ -3658,6 +3782,10 @@ msgstr "特惠"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "With errors"
 msgstr "有錯誤"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Healthy"
+msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Filter by type"
@@ -3710,16 +3838,16 @@ msgid "UnMute"
 msgstr "取消靜音"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Tag"
-msgstr "標籤"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Set browser / fetch method for selected"
-msgstr "為所選項目設定瀏覽器 / 抓取方式"
+msgid "Add selected to group"
+msgstr "將所選項目加入群組"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Apply"
 msgstr "套用"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Set browser / fetch method for selected"
+msgstr "為所選項目設定瀏覽器 / 抓取方式"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Set proxy for selected"
@@ -3744,10 +3872,6 @@ msgstr "使用預設通知"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Clear errors"
 msgstr "清除錯誤"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Clear Histories"
-msgstr "清除歷史記錄"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "<p>Are you sure you want to clear history for the selected items?</p><p>This action cannot be undone.</p>"
@@ -3973,7 +4097,6 @@ msgid "Scrapling Stealth Chrome - anti-bot/Cloudflare bypass"
 msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/flask_app.py
-#: changedetectionio/realtime/socket_server.py
 msgid "Not yet"
 msgstr "還沒有"
 
@@ -3983,59 +4106,38 @@ msgstr "0 秒"
 
 #: changedetectionio/flask_app.py
 msgid "year"
-msgstr "年"
-
-#: changedetectionio/flask_app.py
-msgid "years"
-msgstr "年"
+msgid_plural "years"
+msgstr[0] "年"
 
 #: changedetectionio/flask_app.py
 msgid "month"
-msgstr "月"
-
-#: changedetectionio/flask_app.py
-msgid "months"
-msgstr "月"
+msgid_plural "months"
+msgstr[0] "月"
 
 #: changedetectionio/flask_app.py
 msgid "week"
-msgstr "週"
-
-#: changedetectionio/flask_app.py
-msgid "weeks"
-msgstr "週"
+msgid_plural "weeks"
+msgstr[0] "週"
 
 #: changedetectionio/flask_app.py
 msgid "day"
-msgstr "天"
-
-#: changedetectionio/flask_app.py
-msgid "days"
-msgstr "天"
+msgid_plural "days"
+msgstr[0] "天"
 
 #: changedetectionio/flask_app.py
 msgid "hour"
-msgstr "小時"
-
-#: changedetectionio/flask_app.py
-msgid "hours"
-msgstr "小時"
+msgid_plural "hours"
+msgstr[0] "小時"
 
 #: changedetectionio/flask_app.py
 msgid "minute"
-msgstr "分鐘"
-
-#: changedetectionio/flask_app.py
-msgid "minutes"
-msgstr "分鐘"
-
-#: changedetectionio/flask_app.py
-msgid "second"
-msgstr "秒"
+msgid_plural "minutes"
+msgstr[0] "分鐘"
 
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/flask_app.py
-msgid "seconds"
-msgstr "秒"
+msgid "second"
+msgid_plural "seconds"
+msgstr[0] "秒"
 
 #: changedetectionio/flask_app.py
 msgid "Already logged in"
@@ -4044,6 +4146,10 @@ msgstr "已經登入"
 #: changedetectionio/flask_app.py
 msgid "You must be logged in, please log in."
 msgstr "您必須先登入，請登入。"
+
+#: changedetectionio/flask_app.py changedetectionio/templates/login.html
+msgid "Login"
+msgstr "登入"
 
 #: changedetectionio/flask_app.py
 msgid "Incorrect password"
@@ -4056,6 +4162,18 @@ msgstr "必須指定至少一個時間間隔（週、天、小時、分鐘或秒
 #: changedetectionio/forms.py
 msgid "At least one time interval (weeks, days, hours, minutes, or seconds) must be specified when not using global settings."
 msgstr "當不使用全域設定時，必須指定至少一個時間間隔（週、天、小時、分鐘或秒）。"
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+msgid "Remove"
+msgstr "移除"
+
+#: changedetectionio/forms.py
+msgid "Group tag"
+msgstr "群組 / 標籤"
+
+#: changedetectionio/forms.py
+msgid "Also remove any existing group assigned"
+msgstr ""
 
 #: changedetectionio/forms.py
 msgid "Invalid time format. Use HH:MM."
@@ -4152,6 +4270,11 @@ msgstr "「%s」不是有效的 AppRise URL。"
 
 #: changedetectionio/forms.py
 #, python-format
+msgid "RegEx is too long, at most %(max)s characters."
+msgstr "RegEx 過長，最多 %(max)s 個字元。"
+
+#: changedetectionio/forms.py
+#, python-format
 msgid "RegEx '%s' is not a valid regular expression."
 msgstr "RegEx 「%s」不是有效的正規表示式。"
 
@@ -4177,10 +4300,6 @@ msgstr "不允許空值。"
 #: changedetectionio/forms.py
 msgid "Invalid value."
 msgstr "數值無效。"
-
-#: changedetectionio/forms.py
-msgid "Group tag"
-msgstr "群組 / 標籤"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #: changedetectionio/blueprint/ui/templates/queue.html changedetectionio/blueprint/watchlist/templates/watch-overview.html
@@ -4240,7 +4359,7 @@ msgstr "應包含 1 秒或更多秒"
 msgid "Notification base URL override"
 msgstr "通知基礎 URL 覆寫"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/forms.py
 msgid "Not set"
 msgstr "未設定"
 
@@ -4297,7 +4416,7 @@ msgstr "開啟連結覆寫"
 msgid "Group Tag"
 msgstr "群組標籤"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Time Between Check"
 msgstr "檢查間隔"
 
@@ -4410,6 +4529,7 @@ msgstr "當文字符合時，阻擋變更檢測"
 msgid "Execute JavaScript before change detection"
 msgstr "在變更檢測前執行 JavaScript"
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Proxy"
 msgstr "代理伺服器"
@@ -4432,8 +4552,9 @@ msgstr "開啟"
 
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-oauth-grants.html
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-tokens.html
-#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
-#: changedetectionio/forms.py changedetectionio/templates/sidebar-nav.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
+#: changedetectionio/blueprint/ui/templates/edit.html changedetectionio/forms.py
+#: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "通知"
 
@@ -4615,7 +4736,7 @@ msgstr "RSS <description> 內容建立自"
 msgid "RSS \"System default\" template override"
 msgstr "RSS「系統預設」範本覆寫"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "移除密碼"
 
@@ -4996,6 +5117,10 @@ msgid "The URL must start with http:// or https://"
 msgstr "URL 必須以 http:// 或 https:// 開頭"
 
 #: changedetectionio/processors/extract.py
+msgid "That RegEx took too long to run, try a simpler one."
+msgstr "該 RegEx 執行時間過長，請嘗試更簡單的表達式。"
+
+#: changedetectionio/processors/extract.py
 msgid "No matches found while scanning all of the watch history for that RegEx."
 msgstr "掃描此 RegEx 的所有監測歷史記錄時找不到相符項目。"
 
@@ -5133,6 +5258,19 @@ msgstr "庫存狀態"
 #: changedetectionio/processors/restock_diff/difference.py
 msgid "Currency"
 msgstr "貨幣"
+
+#: changedetectionio/processors/restock_diff/difference.py
+#: changedetectionio/processors/restock_diff/templates/restock_diff/difference.html
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+msgid "Price"
+msgstr "價格"
+
+#: changedetectionio/processors/restock_diff/difference.py
+#: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
+#: changedetectionio/processors/restock_diff/templates/restock_diff/difference.html
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+msgid "In stock"
+msgstr "有庫存"
 
 #: changedetectionio/processors/restock_diff/difference.py
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
@@ -5290,10 +5428,12 @@ msgstr ""
 msgid "Changes in price should trigger a notification"
 msgstr ""
 
+#. CJK fonts lack native italics; allow substitution with conventional local styling. dennis-ignore: W303
 #: changedetectionio/processors/restock_diff/templates/restock_diff/edit-extras.html
 msgid "Minimum amount, Trigger a change/notification when the price drops <i>below</i> this value."
 msgstr ""
 
+#. CJK fonts lack native italics; allow substitution with conventional local styling. dennis-ignore: W303
 #: changedetectionio/processors/restock_diff/templates/restock_diff/edit-extras.html
 msgid "Maximum amount, Trigger a change/notification when the price rises <i>above</i> this value."
 msgstr ""
@@ -5303,11 +5443,30 @@ msgstr ""
 msgid "Price must change more than this % since the previous check to trigger a change."
 msgstr ""
 
+#. Amounts are illustrative. You may localise the currency and adjust both figures, as long as the 2% relationship is
+#. preserved.
 #: changedetectionio/processors/restock_diff/templates/restock_diff/edit-extras.html
 msgid ""
 "For example, if the previous check saw the product at $1,000 USD, <strong>2%</strong> would mean it has to change "
 "more than $20 since then."
 msgstr ""
+
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+msgid "Detecting restock and price"
+msgstr "檢測補貨與價格"
+
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+msgid "Not in stock"
+msgstr "無庫存"
+
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+#, python-format
+msgid "Price change since previous price (%(prev)s)"
+msgstr "自上次價格以來的價格變更 (%(prev)s)"
+
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+msgid "No information"
+msgstr "無資訊"
 
 #: changedetectionio/processors/templates/extract.html
 msgid "This tool will extract text data from all of the watch history."
@@ -5387,6 +5546,11 @@ msgstr "每行一個，名稱=值"
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Fill in the fields to build the URL"
 msgstr "填寫欄位以產生 URL"
+
+#: changedetectionio/templates/_common_fields-notification.html
+#, python-format
+msgid "Fill in one of: %(choices)s"
+msgstr ""
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Added to the list below"
@@ -5764,10 +5928,6 @@ msgid "Set a hourly/week day schedule"
 msgstr "設定每小時 / 平日排程"
 
 #: changedetectionio/templates/_helpers.html
-msgid "Schedule time limits"
-msgstr "排程時間限制"
-
-#: changedetectionio/templates/_helpers.html
 msgid "Business hours"
 msgstr "營業時間"
 
@@ -5968,6 +6128,14 @@ msgid "Content raw/before filters"
 msgstr "過濾前的原始內容"
 
 #: changedetectionio/templates/base.html
+msgid "Move this step up"
+msgstr ""
+
+#: changedetectionio/templates/base.html
+msgid "Move this step down"
+msgstr ""
+
+#: changedetectionio/templates/base.html
 msgid "Main navigation"
 msgstr "主導覽列"
 
@@ -6088,10 +6256,6 @@ msgid "Trigger text"
 msgstr ""
 
 #: changedetectionio/templates/edit/include_ai_assist.html
-msgid "Groups"
-msgstr ""
-
-#: changedetectionio/templates/edit/include_ai_assist.html
 msgid "match"
 msgstr ""
 
@@ -6150,6 +6314,7 @@ msgstr "為此標籤 / 群組中的所有監測任務設定變更意圖。每個
 msgid "From group '%(name)s': %(value)s"
 msgstr "來自群組 '%(name)s'：%(value)s"
 
+#. Amounts are illustrative. You may localise the currency.
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "e.g. Alert me when the price drops below $300, or a new product is launched. Ignore footer and navigation changes."
 msgstr "例如：當價格跌破 $300 或推出新產品時提醒我。忽略頁尾與導覽列的變更。"
@@ -6162,6 +6327,7 @@ msgstr "例如：在此群組中的所有監測任務中標記價格變更或新
 msgid "Examples:"
 msgstr "範例："
 
+#. Amounts are illustrative. You may localise the currency.
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "Only notify if the price drops below $200, or a limited-time deal is added"
 msgstr "僅在價格降至 $200 以下或新增限時優惠時通知"
@@ -6398,10 +6564,6 @@ msgstr "範例 - 符合包含關鍵字的行"
 #: changedetectionio/templates/edit/text-options.html
 msgid "One line per regular-expression/string match"
 msgstr "每個正規表示式 / 字串符合佔用一行"
-
-#: changedetectionio/templates/login.html
-msgid "Login"
-msgstr "登入"
 
 #: changedetectionio/templates/menu.html
 msgid "Resume automatic scheduling"

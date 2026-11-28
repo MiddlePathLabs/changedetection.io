@@ -38,11 +38,12 @@ from changedetectionio.strtobool import strtobool
 # Create specific signals for application events
 # Make this a global singleton to avoid multiple signal objects
 watch_check_update = signal('watch_check_update', doc='Signal sent when a watch check is completed')
-from flask_babel import Babel, get_locale, gettext
+from flask_babel import get_locale, gettext, ngettext
 from flask_wtf import CSRFProtect
 from loguru import logger
 
 from changedetectionio import __version__, queuedWatchMetaData
+from changedetectionio.flask_babel_backport import BabelWithPluralBackport
 from changedetectionio.api import (
     CreateWatch,
     Import,
@@ -61,6 +62,11 @@ from changedetectionio.api.Search import Search
 from changedetectionio.api.Changes import Changes
 from changedetectionio.blueprint.menu_modes import MENU_SIDEBAR_ACTIONMODES, MENU_SIDEBAR_ACTIONMODES_DEFAULT
 from changedetectionio.favicon_utils import get_favicon_mime_type
+from changedetectionio.model.group_settings import (
+    group_time_schedule_limit,
+    groups_with_recheck_time,
+    recheck_time_group_choice,
+)
 from changedetectionio.languages import (
     get_available_languages,
     get_flag_for_locale,
@@ -185,6 +191,10 @@ app.config['BABEL_DEFAULT_LOCALE'] = 'en_GB'
 from datetime import timedelta
 
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=3650)  # ~10 years (effectively unlimited)
+# Say it rather than rely on each browser's default: the login cookies are not sent on requests made by other sites
+# (a link someone follows to here still carries them).
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['REMEMBER_COOKIE_SAMESITE'] = 'Lax'
 
 # app.config["EXPLAIN_TEMPLATE_LOADING"] = True
 
@@ -633,19 +643,19 @@ def _jinja2_filter_format_duration(seconds):
     # Build parts list
     parts = []
     if years > 0:
-        parts.append(f"{years} {gettext('year') if years == 1 else gettext('years')}")
+        parts.append(f"{years} {ngettext('year', 'years', years)}")
     if months > 0:
-        parts.append(f"{months} {gettext('month') if months == 1 else gettext('months')}")
+        parts.append(f"{months} {ngettext('month', 'months', months)}")
     if weeks > 0:
-        parts.append(f"{weeks} {gettext('week') if weeks == 1 else gettext('weeks')}")
+        parts.append(f"{weeks} {ngettext('week', 'weeks', weeks)}")
     if days > 0:
-        parts.append(f"{days} {gettext('day') if days == 1 else gettext('days')}")
+        parts.append(f"{days} {ngettext('day', 'days', days)}")
     if hours > 0:
-        parts.append(f"{hours} {gettext('hour') if hours == 1 else gettext('hours')}")
+        parts.append(f"{hours} {ngettext('hour', 'hours', hours)}")
     if minutes > 0:
-        parts.append(f"{minutes} {gettext('minute') if minutes == 1 else gettext('minutes')}")
+        parts.append(f"{minutes} {ngettext('minute', 'minutes', minutes)}")
     if secs > 0 or not parts:
-        parts.append(f"{secs} {gettext('second') if secs == 1 else gettext('seconds')}")
+        parts.append(f"{secs} {ngettext('second', 'seconds', secs)}")
 
     return ", ".join(parts)
 
@@ -676,6 +686,10 @@ def _jinja2_filter_fetcher_status_icons(fetcher_name):
     from changedetectionio.pluggy_interface import collect_fetcher_status_icons
 
     icon_data = None
+
+    # A custom browser endpoint is the webdriver fetcher with its own connection URL
+    if fetcher_name and fetcher_name.startswith('extra_browser_'):
+        fetcher_name = 'html_webdriver'
 
     # First check if it's a plugin fetcher (plugins have priority)
     plugin_icon_data = collect_fetcher_status_icons(fetcher_name)
@@ -729,6 +743,18 @@ from changedetectionio.auth_decorator import (
 )
 
 
+USER_ID_FINGERPRINT_SEPARATOR = '|'
+
+
+def password_fingerprint():
+    """Identifies the password that is set right now, without revealing anything about it (cookies are
+    signed, not encrypted). Changes whenever the password is changed, removed or set again."""
+    import hmac
+
+    current_password = os.getenv("SALTED_PASS") or datastore.data['settings']['application'].get('password') or ''
+    return hmac.new(str(app.secret_key).encode('utf-8'), str(current_password).encode('utf-8'), hashlib.sha256).hexdigest()
+
+
 # When nobody is logged in Flask-Login's current_user is set to an AnonymousUser object.
 class User(flask_login.UserMixin):
     id = None
@@ -749,7 +775,9 @@ class User(flask_login.UserMixin):
         return False
 
     def get_id(self):
-        return str(self.id)
+        # Stored in the session and "remember me" cookies. Carrying the password's fingerprint means
+        # every cookie issued for an earlier password stops working when the password changes.
+        return f"{self.id}{USER_ID_FINGERPRINT_SEPARATOR}{password_fingerprint()}"
 
     # Compare given password against JSON store or Env var
     def check_password(self, password):
@@ -774,7 +802,9 @@ class User(flask_login.UserMixin):
         )
         new_key = salt_from_storage + new_key
 
-        return new_key == raw_salt_pass
+        # Constant-time, so how long the comparison takes says nothing about how much of it matched
+        import hmac
+        return hmac.compare_digest(new_key, raw_salt_pass)
 
     pass
 
@@ -862,7 +892,9 @@ def changedetection_app(config=None, datastore_o=None):
         return _locale_aliases.get(browser_locale, browser_locale) or app.config['BABEL_DEFAULT_LOCALE']
 
     # Initialize Babel with locale selector
-    babel = Babel(app, locale_selector=get_locale)
+    # NOTE: uses the backported Flask-Babel plural fix; see
+    # changedetectionio/flask_babel_backport.py.
+    babel = BabelWithPluralBackport(app, locale_selector=get_locale)
 
     # Make i18n functions available to templates
     app.jinja_env.globals.update(
@@ -893,6 +925,12 @@ def changedetection_app(config=None, datastore_o=None):
         from changedetectionio.blueprint.add_watch_ui import browser_config
 
         return dict(has_visual_browser=browser_config.has_visual_browser(datastore))
+
+    # Registered before check_authentication so rate limiting/filtering also covers /login and the API
+    from changedetectionio.guard import guard_enabled
+    if guard_enabled():
+        from changedetectionio.guard import init_guard
+        init_guard(app)
 
     # Set up a request hook to check authentication for all routes
     @app.before_request
@@ -1053,9 +1091,41 @@ def changedetection_app(config=None, datastore_o=None):
     register_processor_plugin_hooks()
 
     @login_manager.user_loader
-    def user_loader(email):
+    def user_loader(user_id):
+        import hmac
+
+        # Only a cookie issued for the password that is set right now is a login, see User.get_id()
+        email, _, fingerprint = str(user_id).rpartition(USER_ID_FINGERPRINT_SEPARATOR)
+        if not email and strtobool(os.getenv('KEEP_OLD_SESSIONS', 'no')):
+            return load_user_from_cookie_without_fingerprint(user_id)
+
+        if not email or not hmac.compare_digest(fingerprint, password_fingerprint()):
+            return None
+
         user = User()
-        user.get_user(email)
+        user.id = email
+        return user
+
+    def load_user_from_cookie_without_fingerprint(user_id):
+        """KEEP_OLD_SESSIONS: cookies issued before logins carried the password's fingerprint hold only the
+        user id. Keep those logged in, but only while the password is still the one that was set when this
+        installation was upgraded (recorded by update_35) - the first password change or removal ends them."""
+        import hmac
+        from changedetectionio.store.updates import password_marker
+
+        application = datastore.data['settings']['application']
+        marker_at_upgrade = application.get('password_marker_at_login_fingerprint_upgrade')
+        current_password = os.getenv("SALTED_PASS") or application.get('password')
+        if not marker_at_upgrade or not current_password:
+            return None
+        if not hmac.compare_digest(str(marker_at_upgrade), password_marker(current_password)):
+            return None
+
+        user = User()
+        user.id = str(user_id)
+        # Swap the browser over to cookies that carry the fingerprint
+        session['_user_id'] = user.get_id()
+        session['_remember'] = 'set'
         return user
 
     @login_manager.unauthorized_handler
@@ -1135,7 +1205,7 @@ def changedetection_app(config=None, datastore_o=None):
                 flash(gettext("Already logged in"))
                 return redirect(validated_redirect)
             flash(gettext("You must be logged in, please log in."), 'error')
-            output = render_template("login.html", redirect_url=validated_redirect)
+            output = render_template("login.html", extra_title=f" - {gettext('Login')}", redirect_url=validated_redirect)
             return output
 
         user = User()
@@ -1213,10 +1283,14 @@ def changedetection_app(config=None, datastore_o=None):
         if not group or not filename:
             abort(404)
 
+        # The password can be kept in the settings or given in the environment, a watch's own files
+        # (screenshot, favicon, selector data) need a login either way
+        password_is_set = datastore.data['settings']['application'].get('password') or os.getenv("SALTED_PASS", False)
+
         if group == 'screenshot':
             # Could be sensitive, follow password requirements
             if (
-                datastore.data['settings']['application']['password']
+                password_is_set
                 and not flask_login.current_user.is_authenticated
             ):
                 if not datastore.data['settings']['application'].get('shared_diff_access'):
@@ -1248,7 +1322,7 @@ def changedetection_app(config=None, datastore_o=None):
         if group == 'favicon':
             # Could be sensitive, follow password requirements
             if (
-                datastore.data['settings']['application']['password']
+                password_is_set
                 and not flask_login.current_user.is_authenticated
             ):
                 abort(403)
@@ -1279,7 +1353,7 @@ def changedetection_app(config=None, datastore_o=None):
         if group == 'visual_selector_data':
             # Could be sensitive, follow password requirements
             if (
-                datastore.data['settings']['application']['password']
+                password_is_set
                 and not flask_login.current_user.is_authenticated
             ):
                 abort(403)
@@ -1597,6 +1671,14 @@ def changedetection_app(config=None, datastore_o=None):
     logger.info(f"Starting {n_workers} workers during app initialization")
     worker_pool.start_workers(n_workers, update_q, notification_q, app, datastore)
 
+    # Deleting a watch that is being checked stops that check, the worker is replaced
+    def stop_check_of_deleted_watch(sender=None, watch_uuid=None, **kwargs):
+        if watch_uuid and worker_pool.is_watch_running(watch_uuid):
+            worker_pool.cancel_running_uuid(watch_uuid, update_q=update_q, notification_q=notification_q,
+                                            app=app, datastore=datastore)
+
+    signal('watch_deleted').connect(stop_check_of_deleted_watch, weak=False)
+
     # Skip background threads in batch mode (just process queue and exit)
     batch_mode = app.config.get('batch_mode', False)
     if not batch_mode:
@@ -1741,8 +1823,10 @@ def notification_runner(worker_id=0):
                         )
 
                 # Process notifications
+                # Shown on the notification log page, without the passwords and tokens of the notification URLs
+                from changedetectionio.notification.masking import mask_sent_notifications
                 notification_debug_log += [
-                    "{} - SENDING - {}".format(now.strftime("%c"), json.dumps(sent_obj))
+                    "{} - SENDING - {}".format(now.strftime("%c"), json.dumps(mask_sent_notifications(sent_obj)))
                 ]
                 # Trim the log length
                 notification_debug_log = notification_debug_log[-100:]
@@ -1813,6 +1897,8 @@ def ticker_thread_check_time_launch_checks():
                 break
 
         recheck_time_system_seconds = int(datastore.threshold_seconds)
+        # Usually empty. Worked out once per pass, not per watch, see model/group_settings.py
+        recheck_time_groups = groups_with_recheck_time(datastore)
 
         # Check for watches outside of the time threshold to put in the thread queue.
         for watch_index, uuid in enumerate(watch_uuid_list):
@@ -1840,10 +1926,19 @@ def ticker_thread_check_time_launch_checks():
             if watch['paused']:
                 continue
 
+            # A group that is switched on for recheck time decides both the interval and the schedule
+            group_recheck_time = (
+                recheck_time_group_choice(watch, recheck_time_groups) if recheck_time_groups else None
+            )
+
             # @todo - Maybe make this a hook?
-            # Time schedule limit - Decide between watch or global settings
+            # Time schedule limit - Decide between group, watch or global settings
             scheduler_source = None
-            if watch.get('time_between_check_use_default'):
+            if group_recheck_time:
+                time_schedule_limit = group_time_schedule_limit(group_recheck_time.group)
+                scheduler_source = f"group '{group_recheck_time.group.get('title')}'"
+
+            elif watch.get('time_between_check_use_default'):
                 time_schedule_limit = datastore.data['settings']['requests'].get(
                     'time_schedule_limit', {}
                 )
@@ -1882,11 +1977,15 @@ def ticker_thread_check_time_launch_checks():
             # A watch that opted out of the defaults but has no interval of its own (all None/0, e.g. from
             # an import, restore or hand-edited watch.json) must fall back to the system default,
             # otherwise threshold is 0 and it is rechecked on every scheduler pass.
-            threshold = (
-                recheck_time_system_seconds
-                if watch.get('time_between_check_use_default')
-                else watch.threshold_seconds() or recheck_time_system_seconds
-            )
+            if group_recheck_time:
+                # A group with only a time schedule leaves the interval to the system default
+                threshold = group_recheck_time.value or recheck_time_system_seconds
+            else:
+                threshold = (
+                    recheck_time_system_seconds
+                    if watch.get('time_between_check_use_default')
+                    else watch.threshold_seconds() or recheck_time_system_seconds
+                )
             # A plugin that has the watch under its control has the last word
             threshold = apply_recheck_seconds_override(watch, datastore, threshold)
 

@@ -18,6 +18,10 @@ msgstr ""
 msgid "Adding a watch with a browser needs an interactive browser (screenshots + element data) - none is configured."
 msgstr ""
 
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Add watch"
+msgstr ""
+
 #: changedetectionio/blueprint/add_watch_ui/browser_config.py
 #, python-format
 msgid "System settings default (%(browser)s)"
@@ -91,6 +95,7 @@ msgstr ""
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Watch group / tag"
 msgstr "Grupa obserwacyjna / tag"
 
@@ -113,6 +118,11 @@ msgstr "Osiągnięto maksymalną liczbę kopii zapasowych. Proszę usunąć czę
 #: changedetectionio/blueprint/backups/__init__.py
 msgid "Backup building in background, check back in a few minutes."
 msgstr "Tworzenie kopii zapasowej przebiega w tle – spróbuj ponownie za kilka minut."
+
+#: changedetectionio/blueprint/backups/__init__.py changedetectionio/blueprint/backups/restore.py
+#: changedetectionio/blueprint/settings/templates/settings-tabs.html
+msgid "Backups"
+msgstr "Kopie zapasowe"
 
 #: changedetectionio/blueprint/backups/__init__.py
 msgid "Backups were deleted."
@@ -146,6 +156,11 @@ msgstr "Zastąp istniejące obserwacje o tym samym identyfikatorze UUID"
 msgid "Restore backup"
 msgstr "Przywróć kopię zapasową"
 
+#: changedetectionio/blueprint/backups/restore.py changedetectionio/blueprint/backups/templates/backup_create.html
+#: changedetectionio/blueprint/backups/templates/backup_restore.html
+msgid "Restore"
+msgstr "Przywróć"
+
 #: changedetectionio/blueprint/backups/restore.py
 msgid "A restore is already running, check back in a few minutes"
 msgstr "Trwa już przywracanie danych, spróbuj ponownie za kilka minut"
@@ -175,11 +190,6 @@ msgstr "Przywracanie uruchomiono w tle. Sprawdź ponownie za kilka minut."
 #: changedetectionio/blueprint/backups/templates/backup_restore.html
 msgid "Create"
 msgstr "Utwórz"
-
-#: changedetectionio/blueprint/backups/templates/backup_create.html
-#: changedetectionio/blueprint/backups/templates/backup_restore.html
-msgid "Restore"
-msgstr "Przywróć"
 
 #: changedetectionio/blueprint/backups/templates/backup_create.html
 msgid "A backup is running!"
@@ -241,6 +251,11 @@ msgstr "Czy uwzględnić wszystkie obserwacje znalezione w kopii zapasowej?"
 #: changedetectionio/blueprint/backups/templates/backup_restore.html
 msgid "Replace any existing watches of the same UUID?"
 msgstr "Czy zastąpić wszystkie istniejące obserwacje o tym samym identyfikatorze UUID?"
+
+#: changedetectionio/blueprint/imports/__init__.py changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/templates/sidebar-nav.html
+msgid "Import"
+msgstr "Importuj"
 
 #: changedetectionio/blueprint/imports/importer.py
 msgid "Importing 5,000 of the first URLs from your list, the rest can be imported again."
@@ -386,10 +401,6 @@ msgstr "Nazwa grupy / nazwy tagów"
 msgid "Recheck time (minutes)"
 msgstr "Czas ponownej kontroli (w minutach)"
 
-#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/templates/sidebar-nav.html
-msgid "Import"
-msgstr "Importuj"
-
 #: changedetectionio/blueprint/mcp/oauth/templates/mcp-oauth-consent.html
 msgid "Sign-in failed"
 msgstr "Logowanie nie powiodło się"
@@ -521,9 +532,19 @@ msgstr "Ustawienia zostały zaktualizowane."
 msgid "An error occurred, please see below."
 msgstr "Wystąpił błąd – proszę zapoznać się z poniższą informacją."
 
+#: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
+msgid "Settings"
+msgstr "Ustawienia"
+
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "API Key was regenerated."
 msgstr "Klucz API został wygenerowany ponownie."
+
+#: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/templates/notification-log.html
+msgid "Notification debug log"
+msgstr "Dziennik debugowania powiadomień"
 
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "Automatic scheduling paused - checks will not be queued."
@@ -540,6 +561,12 @@ msgstr "Wszystkie powiadomienia wyciszone."
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "All notifications unmuted."
 msgstr "Wyłączono wyciszenie wszystkich powiadomień."
+
+#: changedetectionio/blueprint/settings/llm/__init__.py
+#: changedetectionio/blueprint/settings/llm/templates/settings-ai-tabs.html
+#: changedetectionio/blueprint/settings/templates/settings-tabs.html
+msgid "AI / LLM / MCP"
+msgstr "SI / LLM / MCP"
 
 #: changedetectionio/blueprint/settings/llm/__init__.py
 msgid "MCP settings saved."
@@ -915,10 +942,6 @@ msgstr "Usunąć konfigurację AI / LLM?"
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "This will remove your saved AI provider, model, and API key."
 msgstr "Spowoduje to usunięcie zapisanego dostawcy AI, modelu oraz klucza API."
-
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
-msgid "Remove"
-msgstr "Usuń"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Remove provider"
@@ -1364,10 +1387,6 @@ msgstr "Połącz: %(method)s"
 msgid "Token"
 msgstr "Token"
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/templates/menu.html
-msgid "Settings"
-msgstr "Ustawienia"
-
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 msgid ""
 "MCP (Model Context Protocol) is an open standard that lets AI assistants such as Claude, ChatGPT, Cursor and VS Code "
@@ -1735,11 +1754,6 @@ msgid "Done"
 msgstr "Gotowe"
 
 #: changedetectionio/blueprint/settings/llm/templates/settings-ai-tabs.html
-#: changedetectionio/blueprint/settings/templates/settings-tabs.html
-msgid "AI / LLM / MCP"
-msgstr "SI / LLM / MCP"
-
-#: changedetectionio/blueprint/settings/llm/templates/settings-ai-tabs.html
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI / LLM"
 msgstr "Sztuczna inteligencja / Wielkie modele językowe"
@@ -1770,6 +1784,22 @@ msgstr ""
 "Powiadomienia te dotyczą wszystkich obserwowanych stron internetowych; można je jednak skonfigurować osobno dla "
 "poszczególnych grup lub obserwowanych stron."
 
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+msgid "Where to send errors?"
+msgstr "Gdzie wysyłać błędy?"
+
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+msgid ""
+"Alerts about a watch that needs attention (a filter that is no longer on the page, a browser step that could not be "
+"run) are sent here."
+msgstr ""
+"Alerty o obserwacji wymagającej uwagi (filtr, którego nie ma już na stronie, krok przeglądarki, którego nie udało się"
+" wykonać) są wysyłane tutaj."
+
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+msgid "Leave empty to send them wherever the notifications of that watch go."
+msgstr "Pozostaw puste, aby wysyłać je tam, gdzie trafiają powiadomienia tej obserwacji."
+
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 msgid "Base URL used for the"
@@ -1793,10 +1823,6 @@ msgid "Back to settings"
 msgstr "Powrót do ustawień"
 
 #: changedetectionio/blueprint/settings/templates/notification-log.html
-msgid "Notification debug log"
-msgstr "Dziennik debugowania powiadomień"
-
-#: changedetectionio/blueprint/settings/templates/notification-log.html
 msgid "For security this log is emptied on restart."
 msgstr "Ze względów bezpieczeństwa dziennik ten jest czyszczony przy ponownym uruchomieniu."
 
@@ -1816,10 +1842,6 @@ msgstr "Filtry globalne"
 #: changedetectionio/blueprint/settings/templates/settings-tabs.html
 msgid "UI Options"
 msgstr "Opcje interfejsu użytkownika"
-
-#: changedetectionio/blueprint/settings/templates/settings-tabs.html
-msgid "Backups"
-msgstr "Kopie zapasowe"
 
 #: changedetectionio/blueprint/settings/templates/settings-tabs.html
 msgid "Time & Date"
@@ -1865,6 +1887,14 @@ msgstr "Ustaw na „puste”, aby wyłączyć / nie stosować ograniczenia"
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Applies to watches with repeated-failure alerts enabled. Set to 0 to disable failure and recovery alerts."
 msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Remove password?"
+msgstr "Usunąć hasło?"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Anyone who can reach this page will be able to see and change everything, without signing in."
+msgstr "Każdy, kto ma dostęp do tej strony, będzie mógł wszystko zobaczyć i zmienić, bez logowania."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Password protection for your changedetection.io application."
@@ -2265,6 +2295,14 @@ msgstr "Aktywne wtyczki:"
 msgid "No plugins active"
 msgstr "Żadne wtyczki nie są aktywne"
 
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/templates/edit/include_ai_assist.html
+msgid "Groups"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/__init__.py
+msgid "A group name cannot have a comma in it, commas are what goes between several groups."
+msgstr ""
+
 #: changedetectionio/blueprint/tags/__init__.py
 #, python-brace-format
 msgid "The tag \"{}\" already exists"
@@ -2287,12 +2325,34 @@ msgid "All tags deleted, clearing from watches in background"
 msgstr "Wszystkie tagi zostały usunięte; są usuwane z obserwacji w tle"
 
 #: changedetectionio/blueprint/tags/__init__.py
+msgid "Not set - Use system settings default"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/__init__.py
 msgid "Tag not found"
 msgstr "Nie znaleziono tagu"
+
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
+#: changedetectionio/blueprint/watchlist/__init__.py
+#, python-format
+msgid "Group: %(name)s"
+msgstr "Grupa: %(name)s"
 
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
 msgstr "Zaktualizowano"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Don't use"
+msgstr "Nie używaj"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Only if the watch is left on the default"
+msgstr "Tylko gdy obserwacja pozostaje na ustawieniu domyślnym"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Instead of the watch's choice"
+msgstr "Zamiast wyboru obserwacji"
 
 #: changedetectionio/blueprint/tags/form.py
 msgid "Activate for individual watches in this tag/group?"
@@ -2331,6 +2391,34 @@ msgid "Leave it to each watch"
 msgstr ""
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Send this group's notifications"
+msgstr "Wysyłaj powiadomienia tej grupy"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Only if the watch has none of its own"
+msgstr "Tylko gdy obserwacja nie ma własnych"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "As well as the watch's own"
+msgstr "Oprócz własnych powiadomień obserwacji"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Instead of the watch's own"
+msgstr "Zamiast własnych powiadomień obserwacji"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's fetch method"
+msgstr "Użyj metody pobierania tej grupy"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's proxy"
+msgstr "Użyj proxy tej grupy"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's recheck time"
+msgstr "Użyj czasu sprawdzania tej grupy"
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Tag name"
 msgstr "Nazwa tagu"
 
@@ -2338,9 +2426,17 @@ msgstr "Nazwa tagu"
 msgid "Used for watches in \"Restock & Price detection\" mode"
 msgstr ""
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Note: a watch in several groups follows the first group in its list that has this switched on."
+msgstr ""
+
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "Filters & Triggers"
 msgstr "Filtry i wyzwalacze"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
+msgid "Request"
+msgstr "Żądanie"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid ""
@@ -2370,6 +2466,33 @@ msgstr "Te ustawienia są <strong><i>dodawane</i></strong> do wszystkich istniej
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "Text filtering"
 msgstr "Filtrowanie tekstu"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"What is set here is not used until it is switched on, so it can be set up ahead of time. A watch in several groups "
+"takes the first group that is switched on."
+msgstr ""
+"To, co tutaj ustawisz, nie jest używane, dopóki nie zostanie włączone, więc można to przygotować wcześniej. "
+"Obserwacja w kilku grupach bierze pierwszą włączoną grupę."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+#, python-format
+msgid ""
+"Getting <code>403 Access Denied</code>? Set up the <a href=\"%(url)s\">Web Unlocker proxy with Bright Data</a>, "
+"choose it below, and put those watches in this group."
+msgstr ""
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
+msgid "The interval/amount of time between each check."
+msgstr "Odstęp czasowy między kolejnymi sprawdzeniami."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Leave empty to keep the system default and only use the time schedule below."
+msgstr "Pozostaw puste, aby zachować ustawienie systemowe i użyć tylko harmonogramu poniżej."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "The last two send this group's notification separately, with the title, body and format set here."
+msgstr "Dwie ostatnie opcje wysyłają powiadomienie grupy osobno, z ustawionym tutaj tytułem, treścią i formatem."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "Use with caution!"
@@ -2441,6 +2564,10 @@ msgstr "Usunąć grupę?"
 #, python-format
 msgid "<p>Are you sure you want to delete group <strong>%(title)s</strong>?</p><p>This action cannot be undone.</p>"
 msgstr "<p>Czy na pewno chcesz usunąć grupę <strong>%(title)s</strong>?</p><p>Tej czynności nie można cofnąć.</p>"
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "<p>Only the group is deleted, its watches are kept.</p>"
+msgstr ""
 
 #: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/templates/edit.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/base.html
@@ -2549,6 +2676,10 @@ msgstr "Wybrano nieprawidłowy serwer proxy"
 msgid "{} watches were tagged"
 msgstr "Oznaczono {} obserwacji"
 
+#: changedetectionio/blueprint/ui/__init__.py
+msgid "No group name given"
+msgstr "Nie podano nazwy grupy"
+
 #: changedetectionio/blueprint/ui/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 msgid "Watch not found"
 msgstr "Nie znaleziono obserwacji"
@@ -2570,6 +2701,10 @@ msgstr "Czyszczenie historii rozpoczęto w tle"
 msgid "Incorrect confirmation text."
 msgstr "Nieprawidłowy tekst potwierdzenia."
 
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Clear Histories"
+msgstr "Wyczyść historię"
+
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-brace-format
 msgid "The watch by UUID {} does not exist."
@@ -2588,20 +2723,22 @@ msgid "Watch is already queued or being checked."
 msgstr "Obserwacja znajduje się już w kolejce lub jest właśnie sprawdzana."
 
 #: changedetectionio/blueprint/ui/__init__.py
-msgid "Queued 1 watch for rechecking."
-msgstr "Dodano 1 obserwację do kolejki ponownego sprawdzenia."
+#, python-format
+msgid "Queued %(count)s watch for rechecking"
+msgid_plural "Queued %(count)s watches for rechecking"
+msgstr[0] "Dodano %(count)s obserwację do kolejki ponownego sprawdzenia"
+msgstr[1] "Dodano %(count)s obserwacji do kolejki ponownego sprawdzenia"
+msgstr[2] "Dodano %(count)s obserwacji do kolejki ponownego sprawdzenia"
+
+#. TRANSLATORS: sentence-final full stop
+#: changedetectionio/blueprint/ui/__init__.py
+msgid "."
+msgstr "."
 
 #: changedetectionio/blueprint/ui/__init__.py
-#, python-brace-format
-msgid "Queued {count} watches for rechecking ({skipped_count} already queued or running)."
-msgstr ""
-"Dodano {count} obserwacji do kolejki ponownego sprawdzenia ({skipped_count} już znajduje się w kolejce lub jest w "
-"trakcie przetwarzania)."
-
-#: changedetectionio/blueprint/ui/__init__.py
-#, python-brace-format
-msgid "Queued {} watches for rechecking."
-msgstr "Dodano {} obserwacji do kolejki ponownego sprawdzenia."
+#, python-format
+msgid " (%(skipped_count)s already queued or running)"
+msgstr " (%(skipped_count)s już znajduje się w kolejce lub jest w trakcie przetwarzania)"
 
 #: changedetectionio/blueprint/ui/__init__.py
 msgid "Queueing watches for rechecking in background..."
@@ -2630,6 +2767,10 @@ msgid "Monthly AI token budget of %(budget)s tokens reached (%(used)s used). Res
 msgstr ""
 "Miesięczny limit tokenów AI wynoszący %(budget)s tokenów został osiągnięty (wykorzystano %(used)s tokenów). Limit "
 "zostanie zresetowany w przyszłym miesiącu."
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/templates/_helpers.html
+msgid "Schedule time limits"
+msgstr "Terminy"
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
@@ -2680,9 +2821,10 @@ msgstr "Zaktualizowano obserwację."
 msgid "Preview unavailable - No fetch/check completed or triggers not reached"
 msgstr "Podgląd niedostępny — nie zakończono pobierania/sprawdzania lub nie osiągnięto wyzwalaczy"
 
-#: changedetectionio/blueprint/ui/preview.py
-msgid "Diff"
-msgstr "Różnice"
+#: changedetectionio/blueprint/ui/preview.py changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/processors/image_ssim_diff/preview.py
+msgid "Preview"
+msgstr "Podgląd"
 
 #: changedetectionio/blueprint/ui/queue.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-brace-format
@@ -2692,6 +2834,10 @@ msgstr "wyświetlanie <b>{start} – {end}</b> łącznie {record_name} <b>{total
 #: changedetectionio/blueprint/ui/queue.py
 msgid "queued items"
 msgstr "pozycje w kolejce"
+
+#: changedetectionio/blueprint/ui/queue.py changedetectionio/blueprint/ui/templates/queue.html
+msgid "Check queue"
+msgstr "Sprawdź kolejkę"
 
 #: changedetectionio/blueprint/ui/queue.py
 #, python-brace-format
@@ -3156,8 +3302,24 @@ msgid "Screenshot requires Playwright/WebDriver enabled"
 msgstr "Aby wykonać zrzut ekranu, należy włączyć obsługę bibliotek Playwright/WebDriver"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Request"
-msgstr "Żądanie"
+#, python-format
+msgid "Decided by group <a href=\"%(url)s\">%(name)s</a>: <strong>%(value)s</strong>"
+msgstr "Decyduje grupa <a href=\"%(url)s\">%(name)s</a>: <strong>%(value)s</strong>"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "From group <a href=\"%(url)s\">%(name)s</a>: <strong>%(value)s</strong>"
+msgstr "Z grupy <a href=\"%(url)s\">%(name)s</a>: <strong>%(value)s</strong>"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "Decided by %(name)s: %(value)s"
+msgstr "Decyduje %(name)s: %(value)s"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "Watch: %(name)s"
+msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Browser Steps"
@@ -3211,10 +3373,6 @@ msgstr ""
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Optional - links in the list, history and notifications open this URL instead. Does not change the URL being checked."
 msgstr ""
-
-#: changedetectionio/blueprint/ui/templates/edit.html
-msgid "The interval/amount of time between each check."
-msgstr "Odstęp czasowy między kolejnymi sprawdzeniami."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
@@ -3624,10 +3782,6 @@ msgid "Nothing running"
 msgstr "Nic nie działa"
 
 #: changedetectionio/blueprint/ui/templates/queue.html
-msgid "Check queue"
-msgstr "Sprawdź kolejkę"
-
-#: changedetectionio/blueprint/ui/templates/queue.html
 msgid "Live view of what the workers are doing right now and what is waiting in line."
 msgstr "Podgląd na żywo tego, czym właśnie zajmują się procesy robocze i co czeka w kolejce."
 
@@ -3725,36 +3879,6 @@ msgstr ""
 msgid "Create a link to share watch config with others"
 msgstr "Utwórz link, aby udostępnić innym konfigurację obserwacji"
 
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Detecting restock and price"
-msgstr "Wykrywanie uzupełnienia zapasów i ceny"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Not in stock"
-msgstr "Brak na stanie"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-#: changedetectionio/processors/restock_diff/difference.py
-#: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
-#: changedetectionio/processors/restock_diff/templates/restock_diff/difference.html
-msgid "In stock"
-msgstr "W magazynie"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-#: changedetectionio/processors/restock_diff/difference.py
-#: changedetectionio/processors/restock_diff/templates/restock_diff/difference.html
-msgid "Price"
-msgstr "Cena"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-#, python-format
-msgid "Price change since previous price (%(prev)s)"
-msgstr "Zmiana ceny w stosunku do poprzedniej ceny (%(prev)s)"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "No information"
-msgstr "Brak informacji"
-
 #. 'Checked' labels the last-checked time column in the watch overview list, not a checkbox state
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
@@ -3779,13 +3903,9 @@ msgid "Summary"
 msgstr "Podsumowanie"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-#: changedetectionio/processors/text_json_diff/difference.py
+#: changedetectionio/processors/image_ssim_diff/difference.py changedetectionio/processors/text_json_diff/difference.py
 msgid "History"
 msgstr "Historia"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Preview"
-msgstr "Podgląd"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Changedetection.io can monitor more than just web-pages! See our plugins!"
@@ -3819,6 +3939,14 @@ msgid "Web page URL"
 msgstr "Adres URL strony internetowej"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group"
+msgstr "Grupa"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group name"
+msgstr "Nazwa grupy"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #, python-format
 msgid "%(count)s records selected"
 msgstr "Wybrano %(count)s rekordów"
@@ -3846,6 +3974,10 @@ msgstr "Oferty"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "With errors"
 msgstr "Z błędami"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Healthy"
+msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Filter by type"
@@ -3898,16 +4030,16 @@ msgid "UnMute"
 msgstr "Włącz dźwięk"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Tag"
-msgstr "Etykieta"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Set browser / fetch method for selected"
-msgstr "Ustaw przeglądarkę / metodę pobierania dla zaznaczonych obserwacji"
+msgid "Add selected to group"
+msgstr "Dodaj zaznaczone do grupy"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Apply"
 msgstr "Zastosuj"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Set browser / fetch method for selected"
+msgstr "Ustaw przeglądarkę / metodę pobierania dla zaznaczonych obserwacji"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Set proxy for selected"
@@ -3932,10 +4064,6 @@ msgstr "Użyj domyślnego powiadomienia"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Clear errors"
 msgstr "Wyraźne błędy"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Clear Histories"
-msgstr "Wyczyść historię"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "<p>Are you sure you want to clear history for the selected items?</p><p>This action cannot be undone.</p>"
@@ -4163,7 +4291,6 @@ msgid "Scrapling Stealth Chrome - anti-bot/Cloudflare bypass"
 msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/flask_app.py
-#: changedetectionio/realtime/socket_server.py
 msgid "Not yet"
 msgstr "Jeszcze nie"
 
@@ -4173,59 +4300,52 @@ msgstr "0 sekund"
 
 #: changedetectionio/flask_app.py
 msgid "year"
-msgstr "rok"
-
-#: changedetectionio/flask_app.py
-msgid "years"
-msgstr "lata"
+msgid_plural "years"
+msgstr[0] "rok"
+msgstr[1] "lata"
+msgstr[2] "lat"
 
 #: changedetectionio/flask_app.py
 msgid "month"
-msgstr "miesiąc"
-
-#: changedetectionio/flask_app.py
-msgid "months"
-msgstr "miesiące"
+msgid_plural "months"
+msgstr[0] "miesiąc"
+msgstr[1] "miesiące"
+msgstr[2] "miesięcy"
 
 #: changedetectionio/flask_app.py
 msgid "week"
-msgstr "tydzień"
-
-#: changedetectionio/flask_app.py
-msgid "weeks"
-msgstr "tygodnie"
+msgid_plural "weeks"
+msgstr[0] "tydzień"
+msgstr[1] "tygodnie"
+msgstr[2] "tygodni"
 
 #: changedetectionio/flask_app.py
 msgid "day"
-msgstr "dzień"
-
-#: changedetectionio/flask_app.py
-msgid "days"
-msgstr "dni"
+msgid_plural "days"
+msgstr[0] "dzień"
+msgstr[1] "dni"
+msgstr[2] "dni"
 
 #: changedetectionio/flask_app.py
 msgid "hour"
-msgstr "godzina"
-
-#: changedetectionio/flask_app.py
-msgid "hours"
-msgstr "godziny"
+msgid_plural "hours"
+msgstr[0] "godzina"
+msgstr[1] "godziny"
+msgstr[2] "godzin"
 
 #: changedetectionio/flask_app.py
 msgid "minute"
-msgstr "minuta"
-
-#: changedetectionio/flask_app.py
-msgid "minutes"
-msgstr "minuty"
-
-#: changedetectionio/flask_app.py
-msgid "second"
-msgstr "sekunda"
+msgid_plural "minutes"
+msgstr[0] "minuta"
+msgstr[1] "minuty"
+msgstr[2] "minut"
 
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/flask_app.py
-msgid "seconds"
-msgstr "sekund"
+msgid "second"
+msgid_plural "seconds"
+msgstr[0] "sekunda"
+msgstr[1] "sekundy"
+msgstr[2] "sekund"
 
 #: changedetectionio/flask_app.py
 msgid "Already logged in"
@@ -4234,6 +4354,10 @@ msgstr "Jesteś już zalogowany"
 #: changedetectionio/flask_app.py
 msgid "You must be logged in, please log in."
 msgstr "Musisz być zalogowany – zaloguj się."
+
+#: changedetectionio/flask_app.py changedetectionio/templates/login.html
+msgid "Login"
+msgstr "Zaloguj się"
 
 #: changedetectionio/flask_app.py
 msgid "Incorrect password"
@@ -4248,6 +4372,18 @@ msgid "At least one time interval (weeks, days, hours, minutes, or seconds) must
 msgstr ""
 "W przypadku niekorzystania z ustawień globalnych należy określić co najmniej jedną jednostkę czasu (tygodnie, dni, "
 "godziny, minuty lub sekundy)."
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+msgid "Remove"
+msgstr "Usuń"
+
+#: changedetectionio/forms.py
+msgid "Group tag"
+msgstr "Etykieta grupy"
+
+#: changedetectionio/forms.py
+msgid "Also remove any existing group assigned"
+msgstr ""
 
 #: changedetectionio/forms.py
 msgid "Invalid time format. Use HH:MM."
@@ -4344,6 +4480,11 @@ msgstr "„%s” nie jest prawidłowym adresem URL serwisu AppRise."
 
 #: changedetectionio/forms.py
 #, python-format
+msgid "RegEx is too long, at most %(max)s characters."
+msgstr "RegEx jest za długi, maksymalnie %(max)s znaków."
+
+#: changedetectionio/forms.py
+#, python-format
 msgid "RegEx '%s' is not a valid regular expression."
 msgstr "Wyrażenie regularne „%s” nie jest prawidłowym wyrażeniem regularnym."
 
@@ -4369,10 +4510,6 @@ msgstr "Nie wolno podawać pustej wartości."
 #: changedetectionio/forms.py
 msgid "Invalid value."
 msgstr "Nieprawidłowa wartość."
-
-#: changedetectionio/forms.py
-msgid "Group tag"
-msgstr "Etykieta grupy"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #: changedetectionio/blueprint/ui/templates/queue.html changedetectionio/blueprint/watchlist/templates/watch-overview.html
@@ -4432,7 +4569,7 @@ msgstr "Powinna zawierać jedną lub więcej sekund"
 msgid "Notification base URL override"
 msgstr "Zastąpienie podstawowego adresu URL powiadomień"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/forms.py
 msgid "Not set"
 msgstr "Nie ustalono"
 
@@ -4489,7 +4626,7 @@ msgstr ""
 msgid "Group Tag"
 msgstr "Etykieta grupy"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Time Between Check"
 msgstr "Odstęp między sprawdzeniami"
 
@@ -4602,6 +4739,7 @@ msgstr "Zablokuj wykrywanie zmian, jeśli tekst jest zgodny"
 msgid "Execute JavaScript before change detection"
 msgstr "Wykonaj kod JavaScript przed wykryciem zmian"
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Proxy"
 msgstr "Serwer proxy"
@@ -4624,8 +4762,9 @@ msgstr "W dniu"
 
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-oauth-grants.html
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-tokens.html
-#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
-#: changedetectionio/forms.py changedetectionio/templates/sidebar-nav.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
+#: changedetectionio/blueprint/ui/templates/edit.html changedetectionio/forms.py
+#: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "Powiadomienia"
 
@@ -4807,7 +4946,7 @@ msgstr "RSS <description> body built from"
 msgid "RSS \"System default\" template override"
 msgstr "RSS – nadpisanie szablonu „Domyślny dla systemu”"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "Usuń hasło"
 
@@ -5188,6 +5327,10 @@ msgid "The URL must start with http:// or https://"
 msgstr "URL musi zaczynać się od http:// lub https://"
 
 #: changedetectionio/processors/extract.py
+msgid "That RegEx took too long to run, try a simpler one."
+msgstr "Ten RegEx działał zbyt długo, spróbuj prostszego."
+
+#: changedetectionio/processors/extract.py
 msgid "No matches found while scanning all of the watch history for that RegEx."
 msgstr "Podczas przeszukiwania całej historii obserwacji pod kątem tego wyrażenia regularnego nie znaleziono żadnych wyników."
 
@@ -5325,6 +5468,19 @@ msgstr "Stan zapasów"
 #: changedetectionio/processors/restock_diff/difference.py
 msgid "Currency"
 msgstr "Waluta"
+
+#: changedetectionio/processors/restock_diff/difference.py
+#: changedetectionio/processors/restock_diff/templates/restock_diff/difference.html
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+msgid "Price"
+msgstr "Cena"
+
+#: changedetectionio/processors/restock_diff/difference.py
+#: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
+#: changedetectionio/processors/restock_diff/templates/restock_diff/difference.html
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+msgid "In stock"
+msgstr "W magazynie"
 
 #: changedetectionio/processors/restock_diff/difference.py
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
@@ -5484,10 +5640,12 @@ msgstr ""
 msgid "Changes in price should trigger a notification"
 msgstr ""
 
+#. CJK fonts lack native italics; allow substitution with conventional local styling. dennis-ignore: W303
 #: changedetectionio/processors/restock_diff/templates/restock_diff/edit-extras.html
 msgid "Minimum amount, Trigger a change/notification when the price drops <i>below</i> this value."
 msgstr ""
 
+#. CJK fonts lack native italics; allow substitution with conventional local styling. dennis-ignore: W303
 #: changedetectionio/processors/restock_diff/templates/restock_diff/edit-extras.html
 msgid "Maximum amount, Trigger a change/notification when the price rises <i>above</i> this value."
 msgstr ""
@@ -5497,11 +5655,30 @@ msgstr ""
 msgid "Price must change more than this % since the previous check to trigger a change."
 msgstr ""
 
+#. Amounts are illustrative. You may localise the currency and adjust both figures, as long as the 2% relationship is
+#. preserved.
 #: changedetectionio/processors/restock_diff/templates/restock_diff/edit-extras.html
 msgid ""
 "For example, if the previous check saw the product at $1,000 USD, <strong>2%</strong> would mean it has to change "
 "more than $20 since then."
 msgstr ""
+
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+msgid "Detecting restock and price"
+msgstr "Wykrywanie uzupełnienia zapasów i ceny"
+
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+msgid "Not in stock"
+msgstr "Brak na stanie"
+
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+#, python-format
+msgid "Price change since previous price (%(prev)s)"
+msgstr "Zmiana ceny w stosunku do poprzedniej ceny (%(prev)s)"
+
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+msgid "No information"
+msgstr "Brak informacji"
 
 #: changedetectionio/processors/templates/extract.html
 msgid "This tool will extract text data from all of the watch history."
@@ -5581,6 +5758,11 @@ msgstr "Jedna na wiersz, Nazwa=Wartość"
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Fill in the fields to build the URL"
 msgstr "Wypełnij pola, aby utworzyć URL"
+
+#: changedetectionio/templates/_common_fields-notification.html
+#, python-format
+msgid "Fill in one of: %(choices)s"
+msgstr ""
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Added to the list below"
@@ -5971,10 +6153,6 @@ msgid "Set a hourly/week day schedule"
 msgstr "Ustaw harmonogram godzinowy/dzienny"
 
 #: changedetectionio/templates/_helpers.html
-msgid "Schedule time limits"
-msgstr "Terminy"
-
-#: changedetectionio/templates/_helpers.html
 msgid "Business hours"
 msgstr "Godziny pracy"
 
@@ -6177,6 +6355,14 @@ msgid "Content raw/before filters"
 msgstr "Treść w postaci surowej / przed zastosowaniem filtrów"
 
 #: changedetectionio/templates/base.html
+msgid "Move this step up"
+msgstr ""
+
+#: changedetectionio/templates/base.html
+msgid "Move this step down"
+msgstr ""
+
+#: changedetectionio/templates/base.html
 msgid "Main navigation"
 msgstr "Nawigacja główna"
 
@@ -6301,10 +6487,6 @@ msgid "Trigger text"
 msgstr ""
 
 #: changedetectionio/templates/edit/include_ai_assist.html
-msgid "Groups"
-msgstr ""
-
-#: changedetectionio/templates/edit/include_ai_assist.html
 msgid "match"
 msgstr ""
 
@@ -6363,6 +6545,7 @@ msgstr "Ustaw zamiar zmiany dla wszystkich obserwacji w tym tagu/grupie. Każda 
 msgid "From group '%(name)s': %(value)s"
 msgstr "Z grupy „%(name)s”: %(value)s"
 
+#. Amounts are illustrative. You may localise the currency.
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "e.g. Alert me when the price drops below $300, or a new product is launched. Ignore footer and navigation changes."
 msgstr ""
@@ -6377,6 +6560,7 @@ msgstr "np. sygnalizuj zmiany cen lub premiery nowych produktów we wszystkich o
 msgid "Examples:"
 msgstr "Przykłady:"
 
+#. Amounts are illustrative. You may localise the currency.
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "Only notify if the price drops below $200, or a limited-time deal is added"
 msgstr "Powiadom mnie tylko wtedy, gdy cena spadnie poniżej 200 dolarów lub pojawi się oferta ograniczona czasowo"
@@ -6645,10 +6829,6 @@ msgstr "Przykład – wyszukiwanie wierszy zawierających słowo kluczowe"
 #: changedetectionio/templates/edit/text-options.html
 msgid "One line per regular-expression/string match"
 msgstr "Jedna linia na każde dopasowanie wyrażenia regularnego do ciągu znaków"
-
-#: changedetectionio/templates/login.html
-msgid "Login"
-msgstr "Zaloguj się"
 
 #: changedetectionio/templates/menu.html
 msgid "Resume automatic scheduling"
