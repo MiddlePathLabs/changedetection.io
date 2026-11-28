@@ -220,8 +220,11 @@
   <div class="pure-control-group">
     {{ render_field(form.llm.form.fallback_api_key) }}
     <span class="pure-form-message-inline">
-      {%- if llm_stored.get('fallback_api_key') %}{{ _('Saved. Leave blank to keep it.') }} {% endif -%}
-      {{ _('Leave blank to use the API key above, needed only for a fallback on another provider.') }}
+      {%- if llm_stored.get('fallback_api_key') -%}
+        {{ _('Saved. Leave blank to keep it, a new fallback API base URL needs the key again.') }}
+      {%- else -%}
+        {{ _('Needed only for a fallback on another provider. Blank uses the API key above when the fallback is on the same server and provider.') }}
+      {%- endif -%}
     </span>
   </div>
 

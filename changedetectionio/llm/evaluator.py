@@ -141,6 +141,22 @@ def _cfg_key(cfg: dict) -> tuple:
     return (cfg.get('model') or '', cfg.get('api_base') or '')
 
 
+# Exceptions that say the model or its server is not available right now (litellm class names, matched along
+# the MRO so it works without importing litellm, plus the stdlib ones). Only these put a model on cooldown: a bad
+# request (prompt too long for one watch, a parameter it rejects) still falls back for that call, but must not
+# divert every other watch away from a primary that is working.
+_UNAVAILABLE_ERROR_NAMES = frozenset((
+    'APIConnectionError', 'Timeout', 'InternalServerError', 'ServiceUnavailableError', 'RateLimitError',
+    'NotFoundError', 'BadGatewayError',
+))
+
+
+def _is_unavailable_error(exc: Exception) -> bool:
+    if isinstance(exc, (ConnectionError, TimeoutError)):
+        return True
+    return any(cls.__name__ in _UNAVAILABLE_ERROR_NAMES for cls in type(exc).__mro__)
+
+
 def _mark_failed(cfg: dict) -> None:
     cooldown = _fallback_cooldown_seconds()
     if cooldown:
@@ -204,7 +220,7 @@ def measured_completion(operation: str, datastore, watch=None, isolated: bool = 
                 result = _completion(execution=execution, **{**kwargs, **build(cfg)})
             except Exception as e:
                 last_error = e
-                if len(candidates) > 1:
+                if len(candidates) > 1 and _is_unavailable_error(e):
                     _mark_failed(cfg)
                 continue
             if i and cfg is not llm_cfg:
@@ -778,6 +794,17 @@ def _parse_fallback_models(value) -> list:
     return models
 
 
+def _model_provider(model) -> str:
+    """The provider litellm routes a model string to, as far as choosing which key it may get: the prefix
+    ('anthropic/...', 'gemini/...', 'ollama/...'), else claude* is Anthropic and anything else bare is OpenAI."""
+    model = (model or '').strip().lower()
+    if '/' in model:
+        return model.split('/', 1)[0]
+    if model.startswith('claude'):
+        return 'anthropic'
+    return 'openai'
+
+
 def _infer_provider_kind(model: str, api_base: str, primary: dict) -> str:
     """provider_kind for a fallback (drives the token multiplier and the local thinking switch). Same server as
     the primary: the primary's. Otherwise from the model prefix: ollama/ is Ollama, openai/ on a custom base is
@@ -812,13 +839,17 @@ def get_llm_fallback_configs(datastore, primary: dict | None = None) -> list:
         models = _parse_fallback_models(stored.get('fallback_models'))
         api_key = (stored.get('fallback_api_key') or '').strip()
         api_base = (stored.get('fallback_api_base') or '').strip()
-    base = api_base or primary.get('api_base') or ''
-    # A key belongs to its server: a fallback on another server does not get the primary's key
-    key = api_key or (primary.get('api_key') or '' if not api_base or api_base == (primary.get('api_base') or '') else '')
+    primary_base = primary.get('api_base') or ''
+    base = api_base or primary_base
     configs = []
     for model in models:
-        if model == primary.get('model') and base == (primary.get('api_base') or ''):
+        if model == primary.get('model') and base == primary_base:
             continue
+        # A key belongs to its server and provider: the primary's is only reused for another model on the
+        # same server through the same provider (an Anthropic key must never be sent to OpenAI)
+        key = api_key or (primary.get('api_key') or ''
+                          if base == primary_base and _model_provider(model) == _model_provider(primary.get('model'))
+                          else '')
         configs.append({
             **{k: primary[k] for k in ('local_token_multiplier', 'local_thinking_off') if k in primary},
             'model': model,

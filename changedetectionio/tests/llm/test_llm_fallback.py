@@ -131,7 +131,7 @@ def test_a_primary_that_just_failed_is_skipped_until_the_cooldown_ends(monkeypat
 
     cfg = {'model': 'ollama/big', 'api_base': 'http://127.0.0.1:11434', 'fallback_models': ['ollama/small']}
     ds = _datastore(cfg)
-    fake, calls = _calls_by_model({'ollama/big': RuntimeError('not loaded'), 'ollama/small': _completion('ok')})
+    fake, calls = _calls_by_model({'ollama/big': ConnectionError('refused'), 'ollama/small': _completion('ok')})
     build = evaluator.chat_completion_args('s', 'u', 400, 0)
     with patch('changedetectionio.llm.client.completion', side_effect=fake):
         evaluator.measured_completion('preview', ds, llm_cfg=cfg, build=build)
@@ -147,6 +147,75 @@ def test_a_primary_that_just_failed_is_skipped_until_the_cooldown_ends(monkeypat
         result = evaluator.measured_completion('preview', ds, llm_cfg=cfg, build=build)
     assert [c['model'] for c in calls_ok] == ['ollama/big']
     assert result.model == 'ollama/big'
+
+
+def test_a_bad_request_falls_back_but_does_not_put_the_primary_on_cooldown():
+    from changedetectionio.llm import evaluator
+
+    class BadRequestError(Exception):  # litellm's name for a 400, e.g. one watch's prompt is too long
+        pass
+
+    cfg = {'model': 'gpt-4o-mini', 'api_key': 'sk', 'fallback_models': ['gpt-4.1-mini']}
+    ds = _datastore(cfg)
+    fake, calls = _calls_by_model({'gpt-4o-mini': BadRequestError('context length'), 'gpt-4.1-mini': _completion('ok')})
+    build = evaluator.chat_completion_args('s', 'u', 400, 0)
+    with patch('changedetectionio.llm.client.completion', side_effect=fake):
+        evaluator.measured_completion('preview', ds, llm_cfg=cfg, build=build)
+        evaluator.measured_completion('preview', ds, llm_cfg=cfg, build=build)
+    # Both calls tried the primary first
+    assert [c['model'] for c in calls] == ['gpt-4o-mini', 'gpt-4.1-mini', 'gpt-4o-mini', 'gpt-4.1-mini']
+
+
+def test_litellm_style_unavailable_errors_are_recognised_by_class_name():
+    from changedetectionio.llm.evaluator import _is_unavailable_error
+
+    class APIError(Exception):
+        pass
+
+    class NotFoundError(APIError):  # Ollama: model not pulled / not found
+        pass
+
+    class Subclass(NotFoundError):
+        pass
+
+    assert _is_unavailable_error(NotFoundError('model not found'))
+    assert _is_unavailable_error(Subclass('x'))
+    assert _is_unavailable_error(TimeoutError())
+    assert not _is_unavailable_error(APIError('bad request'))
+    assert not _is_unavailable_error(ValueError('x'))
+
+
+def test_the_primary_key_is_never_sent_to_another_provider():
+    from changedetectionio.llm.evaluator import get_llm_fallback_configs
+
+    primary = {'model': 'anthropic/claude-sonnet-5-5', 'api_key': 'sk-ant-secret'}
+    ds = _datastore({**primary, 'fallback_models': ['gpt-4o-mini', 'anthropic/claude-haiku-5-5', 'claude-3-5-haiku']})
+
+    keys = {c['model']: c['api_key'] for c in get_llm_fallback_configs(ds, primary)}
+
+    assert keys == {'gpt-4o-mini': '', 'anthropic/claude-haiku-5-5': 'sk-ant-secret', 'claude-3-5-haiku': 'sk-ant-secret'}
+
+    # And not to another server either, even through the same provider prefix
+    primary = {'model': 'openai/llama', 'api_key': 'sk-lan', 'api_base': 'http://10.0.0.5:8000/v1'}
+    ds = _datastore({**primary, 'fallback_models': ['openai/qwen'], 'fallback_api_base': 'http://10.0.0.6:8000/v1'})
+    assert get_llm_fallback_configs(ds, primary)[0]['api_key'] == ''
+
+
+def test_changing_the_fallback_base_without_a_key_drops_the_stored_key():
+    from changedetectionio.blueprint.settings.llm import save_llm_form
+
+    ds = _datastore({'model': 'gpt-4o-mini', 'api_key': 'sk', 'fallback_models': ['openai/qwen'],
+                     'fallback_api_base': 'http://10.0.0.6:8000/v1', 'fallback_api_key': 'sk-fallback'})
+    form = {'model': 'gpt-4o-mini', 'fallback_models': 'openai/qwen', 'fallback_api_key': ''}
+    with patch('changedetectionio.llm.evaluator.get_llm_config', return_value={'model': 'gpt-4o-mini'}):
+        # Same base: the key is kept
+        save_llm_form(ds, {**form, 'fallback_api_base': 'http://10.0.0.6:8000/v1'})
+        assert ds.data['settings']['application']['llm']['fallback_api_key'] == 'sk-fallback'
+        # New base, no key given: the old key is not sent to the new server
+        save_llm_form(ds, {**form, 'fallback_api_base': 'http://attacker.example:8000/v1'})
+    stored = ds.data['settings']['application']['llm']
+    assert stored['fallback_api_base'] == 'http://attacker.example:8000/v1'
+    assert stored['fallback_api_key'] == ''
 
 
 def test_fallbacks_from_environment(monkeypatch):

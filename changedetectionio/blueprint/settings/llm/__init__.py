@@ -63,8 +63,14 @@ def save_llm_form(datastore, llm_form_data):
             llm_form_input['fallback_api_base'] = ''
     if 'fallback_api_key' in llm_form_input and not (llm_form_input.get('fallback_api_key') or '').strip() \
             and llm_form_input.get('fallback_models'):
-        # Blank keeps the stored fallback key, same as api_key
-        llm_form_input.pop('fallback_api_key', None)
+        submitted_base = (llm_form_input.get('fallback_api_base') or '').strip()
+        if 'fallback_api_base' in llm_form_input and submitted_base != (existing_llm.fallback_api_base or '').strip():
+            # The fallback server changed and no key came with it: the stored key was given for the old one and
+            # must not be sent to the new one (same rule as the connection test), so it is dropped
+            llm_form_input['fallback_api_key'] = ''
+        else:
+            # Blank keeps the stored fallback key, same as api_key
+            llm_form_input.pop('fallback_api_key', None)
 
     # Env-var overrides make these fields read-only in the UI — ignore form input.
     if os.getenv('LLM_TOKEN_BUDGET_MONTH', '').strip():

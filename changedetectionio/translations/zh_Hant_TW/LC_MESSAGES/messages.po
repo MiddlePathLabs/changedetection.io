@@ -894,11 +894,13 @@ msgid "Leave blank to use the same server as the model above."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
-msgid "Saved. Leave blank to keep it."
+msgid "Saved. Leave blank to keep it, a new fallback API base URL needs the key again."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
-msgid "Leave blank to use the API key above, needed only for a fallback on another provider."
+msgid ""
+"Needed only for a fallback on another provider. Blank uses the API key above when the fallback is on the same server "
+"and provider."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
