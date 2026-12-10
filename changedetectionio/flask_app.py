@@ -59,6 +59,7 @@ from changedetectionio.api import (
     WatchSingleHistory,
 )
 from changedetectionio.api.Search import Search
+from changedetectionio.api.NotificationQueue import NotificationFailedList, NotificationQueueList
 from changedetectionio.api.Changes import Changes
 from changedetectionio.blueprint.menu_modes import MENU_SIDEBAR_ACTIONMODES, MENU_SIDEBAR_ACTIONMODES_DEFAULT
 from changedetectionio.favicon_utils import get_favicon_mime_type
@@ -229,8 +230,6 @@ _configure_plugin_templates()
 csrf = CSRFProtect()
 csrf.init_app(app)
 
-notification_debug_log = []
-
 # Locale for correct presentation of prices etc.
 #
 # Deliberately NOT locale.LC_ALL - LC_COLLATE must stay in the "C" locale.
@@ -283,6 +282,94 @@ def init_app_secret(datastore_path):
             f.write(secret)
 
     return secret
+
+
+def selected_skin_id():
+    """The id of the skin this page is drawn with: the one in Settings, unless this browser asked for another.
+
+    `?skin=<id>` on any page is for looking at the app in another skin without changing the setting
+    (`?skin=default`, or empty, is the built-in look). It is remembered in this browser's session cookie, so the
+    pages that follow keep it; a `?skin=` in the address always wins over what is remembered, and asking for
+    the skin that is the setting anyway forgets it. Only ever a choice between the skins that are installed
+    here and pass their checks: anything else is ignored. Nothing is saved to the datastore.
+    """
+    from flask import has_request_context, session
+    saved = datastore.data['settings']['application'].get('ui', {}).get('skin') or None
+    if not has_request_context():
+        return saved
+    # Asked many times for one page (every row of the watch list asks), worked out once
+    if hasattr(request, '_skin_id'):
+        return request._skin_id
+
+    from changedetectionio import skins
+
+    def checked(asked):
+        """(True, id or None for the built-in look) for something that may be shown, else (False, None)."""
+        if asked in ('', skins.DEFAULT_SKIN_ID):
+            return True, None
+        # skin_etag: a well-formed id of a file that is there. load_skin: and it passes every check.
+        try:
+            if isinstance(asked, str) and skins.skin_etag(asked) and skins.load_skin(asked):
+                return True, asked
+        except skins.SkinError:
+            pass
+        return False, None
+
+    skin_id = saved
+    if 'skin' in request.args:
+        ok, asked = checked(request.args.get('skin', ''))
+        if ok:
+            skin_id = asked
+            if asked == saved:
+                session.pop('skin', None)
+            else:
+                session['skin'] = asked or skins.DEFAULT_SKIN_ID
+        elif 'skin' in session:
+            ok, remembered = checked(session['skin'])
+            skin_id = remembered if ok else saved
+    elif 'skin' in session:
+        # Checked again each time: the skin may have been removed since
+        ok, remembered = checked(session['skin'])
+        if ok:
+            skin_id = remembered
+        else:
+            session.pop('skin', None)
+    request._skin_id = skin_id
+    return skin_id
+
+
+@app.template_global()
+def watchlist_status_column():
+    """Whether the watch list has its Status column: the `watchlist_status_column` UI setting, 'on' or 'off'.
+
+    Left at its default ('') the selected skin says (`layout.watchlist_status_column`), and without
+    a skin the default look's own file, where it is on. Asked by the list's header and by each row, which is
+    also rendered on its own for the realtime updates, so both always agree.
+    """
+    ui = datastore.data['settings']['application'].get('ui', {})
+    if ui.get('watchlist_status_column') in ('on', 'off'):
+        return ui['watchlist_status_column'] == 'on'
+    from changedetectionio import skins
+    return skins.skin_layout(selected_skin_id()).get('watchlist_status_column') is True
+
+
+@app.template_global()
+def skin_layout_on(name):
+    """Whether `name` is switched on (skins.LAYOUT_SWITCHES): by the selected skin, or with none by the default look's own file.
+
+    For the switches that change what a template renders. Asked by the watch list row too, which is also
+    rendered on its own for the realtime updates.
+    """
+    from changedetectionio import skins
+    return skins.skin_layout(selected_skin_id()).get(name) is True
+
+
+@app.template_global()
+def skin_layout_classes():
+    """One class for each switch that is on ("layout-button-icons"), for the <html> element: what a stylesheet acts on."""
+    from changedetectionio import skins
+    layout = skins.skin_layout(selected_skin_id())
+    return ' '.join('layout-' + name.replace('_', '-') for name, on in layout.items() if on is True)
 
 
 @app.template_global()
@@ -409,19 +496,39 @@ class PublicStaticAssetSessionInterface(SecureCookieSessionInterface):
 app.session_interface = PublicStaticAssetSessionInterface()
 
 
+@app.template_global()
+def notification_queued_count():
+    """How many notifications are waiting to be sent: "Activity (n)" on the notification pages' tabs. A function
+    the two templates that show it call, not a value worked out for every page."""
+    from changedetectionio import notification_delivery
+    handler = notification_delivery.get_handler()
+    return handler.queued_count() if handler else 0
+
+
 @app.template_global('filtered_action_url')
 def _filtered_action_url(endpoint, **overrides):
     """Build a URL to `endpoint` carrying the CURRENT watch-list filters (query args)
     with `overrides` merged in. Used so filter links compose AND so list actions
     (mark-all-viewed, recheck-all) act on exactly the filtered view, not everything.
-    Keys set to None/''/0 are dropped, and pagination always resets."""
+    Keys set to None/''/0 are dropped, and pagination always resets.
+
+    The selected groups are spelled out in it, also when they are only remembered (no ?tag in this page's
+    address), and tag=None is an explicit `tag=`: "All", which also forgets the remembered ones."""
+    from changedetectionio.blueprint.watchlist import filters as wl_filters
     args = request.args.to_dict()
-    args.pop('page', None)
+    for key in ('page', 'tag', 'tag_match'):
+        args.pop(key, None)
+    selected = wl_filters.group_query_args(datastore, request.args)
+    no_groups = 'tag' in overrides and not overrides['tag']
+    tags = overrides.pop('tag') if 'tag' in overrides else selected['tag']
+    tags = [tags] if isinstance(tags, str) else list(tags or [])
+    tag_match = overrides.pop('tag_match') if 'tag_match' in overrides else selected['tag_match']
     args.update(overrides)
     args = {k: v for k, v in args.items() if v not in (None, '', 0, '0')}
-    # The All tab must explicitly clear the remembered watch-list group.
-    if endpoint == 'watchlist.index' and 'tag' in overrides and overrides['tag'] is None:
-        args['tag'] = ''
+    if tags or no_groups:
+        args['tag'] = tags or ''
+    if tag_match and len(tags) > 1:
+        args['tag_match'] = tag_match
     return url_for(endpoint, **args)
 
 
@@ -429,6 +536,43 @@ def _filtered_action_url(endpoint, **overrides):
 def _filter_url(**overrides):
     """Watch-list filter link (shorthand for filtered_action_url('watchlist.index'))."""
     return _filtered_action_url('watchlist.index', **overrides)
+
+
+@app.template_global()
+def get_active_skin():
+    """The selected skin as {'id', 'etag', 'brand', 'layout', 'stylesheet'}, or None for the built-in look.
+
+    None too when the setting names a skin whose file is gone (or was never a skin id), so a
+    stale setting leaves the page exactly as it is without a skin.
+    """
+    skin_id = selected_skin_id()
+    if not skin_id:
+        return None
+
+    from changedetectionio import skins
+    etag = skins.skin_etag(skin_id)
+    if not etag:
+        return None
+    # Its own name and images, when it has any. A skin that does not pass its checks brands nothing
+    brand = None
+    # The stylesheet a package's skin brings, as {'file', 'etag'} for the <link> in base.html
+    stylesheet = None
+    # The font files it wants fetched ahead of the page being drawn
+    preload_fonts = []
+    try:
+        skin = skins.load_skin(skin_id)
+        preload_fonts = [font['file'] for font in skin.get('fonts') or [] if font.get('preload')]
+        if skin.get('stylesheet') and skins.skin_asset_etag(skin_id, skin['stylesheet']):
+            stylesheet = {'file': skin['stylesheet'], 'etag': skins.skin_asset_etag(skin_id, skin['stylesheet'])}
+        declared = skin.get('brand') or {}
+        if any(declared.values()):
+            # title: what to call the install where there is no logo to show, and the logo's alt text
+            brand = dict(declared, title=declared.get('name') or skin['name'])
+    except skins.SkinError:
+        pass
+    # The switches it sets (see skins.LAYOUT_SWITCHES), for the ones the page's stylesheet acts on
+    return {'id': skin_id, 'etag': etag, 'brand': brand, 'layout': skins.skin_layout(skin_id), 'stylesheet': stylesheet,
+            'preload_fonts': preload_fonts}
 
 
 @app.template_global()
@@ -523,6 +667,16 @@ def _jinja2_filter_format_price(value: float, currency: str = '') -> str:
     return f"{number} {currency}" if currency else number
 
 
+@app.template_filter('format_count_capped')
+def _jinja2_filter_format_count_capped(value, cap=999) -> str:
+    """A count for a small badge: '999+' past the cap, so the badge never outgrows its place. Same rule in realtime.js."""
+    try:
+        number = int(value or 0)
+    except (TypeError, ValueError):
+        return str(value)
+    return f"{cap}+" if number > cap else str(number)
+
+
 @app.template_filter('format_int_locale')
 def _jinja2_filter_format_int_locale(value) -> str:
     "Locale-grouped integer, e.g. 1000 -> 1,000 (no decimals — for counts)"
@@ -585,6 +739,42 @@ def _jinja2_filter_datetime(watch_obj, format="%Y-%m-%d %H:%M:%S"):
         return timeago.format(
             int(watch_obj['last_checked']), time.time(), 'en_short' if short else 'en'
         )
+
+
+@app.template_global('page_direction')
+def page_direction(locale=None):
+    """'ltr' or 'rtl', for the dir attribute of the page, given the language it is in (base.html gives the
+    same get_locale() that it prints as the page's lang).
+
+    Settings > UI "Text direction": 'auto' (the default) is the direction of the language the page is in, as
+    Babel knows it from the Unicode data (Arabic, Hebrew, Persian... are 'rtl'); 'ltr' and 'rtl' are that
+    direction whatever the language. `?dir=rtl` or `?dir=ltr` in the
+    address is for looking at one page the other way round, and nothing is kept of it.
+    """
+    from flask import has_request_context
+    if has_request_context() and request.args.get('dir') in ('ltr', 'rtl'):
+        return request.args.get('dir')
+
+    mode = datastore.data['settings']['application'].get('ui', {}).get('text_direction') or 'auto'
+    if mode in ('ltr', 'rtl'):
+        return mode
+    if not has_request_context():
+        return 'ltr'
+    try:
+        from babel import Locale
+        direction = Locale.parse(str(locale or get_locale())).text_direction
+    except Exception:
+        # Not a locale Babel knows
+        return 'ltr'
+    return direction if direction in ('ltr', 'rtl') else 'ltr'
+
+
+@app.template_global('timeago_wording')
+def _jinja2_timeago_wording():
+    """The table of words behind the two filters around this, for the page's script (see languages.timeago_wording)"""
+    from changedetectionio.languages import timeago_wording
+    short = datastore.data['settings']['application'].get('ui', {}).get('timeago_format') == 'short'
+    return timeago_wording(str(get_locale()), short=short)
 
 
 @app.template_filter('format_timestamp_timeago')
@@ -842,8 +1032,15 @@ def changedetection_app(config=None, datastore_o=None):
     global datastore, socketio_server
     datastore = datastore_o
 
+    # Where the app's own register_skins looks for the skins of this install
+    from changedetectionio import skins
+    skins.use_datastore(datastore_o.datastore_path)
+
     # Set datastore reference in notification queue for all_muted checking
     notification_q.set_datastore(datastore)
+    # How notifications are kept until they are sent (the file queue, or NOTIFICATION_QUEUE_HANDLER=minimum)
+    from changedetectionio import notification_delivery
+    notification_delivery.init_handler(datastore, notification_q)
 
     # One-shot validation/repair of persisted settings that may have gone stale between runs.
     clean_startup_state(datastore)
@@ -918,6 +1115,13 @@ def changedetection_app(config=None, datastore_o=None):
         return dict(plugin_sidebar_items=collect_sidebar_items(datastore))
 
     @app.context_processor
+    def inject_notification_failed_count():
+        # The red count on the menu's "Notifications" link. A number the queue handler keeps, no directory is read
+        from changedetectionio import notification_delivery
+        handler = notification_delivery.get_handler()
+        return dict(notification_failed_count=handler.failed_count() if handler else 0)
+
+    @app.context_processor
     def inject_has_visual_browser():
         # Whether any installed content fetcher can render the Add-Watch live preview -
         # sidebar-nav.html hides the Add-Watch link without one. Same capability lookup the
@@ -943,6 +1147,9 @@ def changedetection_app(config=None, datastore_o=None):
             # Permitted
             if request.endpoint and request.endpoint == 'static_content' and request.view_args:
                 # Handled by static_content handler
+                return None
+            # Permitted - the login page wears the skin too, and a skin is only colours, sizes and fonts
+            elif request.endpoint in ('skin_css', 'skin_asset'):
                 return None
             # Permitted - static flag icons need to load on login page
             elif request.endpoint and request.endpoint == 'static_flags':
@@ -1074,6 +1281,10 @@ def changedetection_app(config=None, datastore_o=None):
 
     watch_api.add_resource(Search, '/api/v1/search', resource_class_kwargs={'datastore': datastore})
 
+    # For monitoring: what is waiting to be sent, and what failed
+    watch_api.add_resource(NotificationQueueList, '/api/v1/notifications/queue', resource_class_kwargs={'datastore': datastore})
+    watch_api.add_resource(NotificationFailedList, '/api/v1/notifications/failed', resource_class_kwargs={'datastore': datastore})
+
     watch_api.add_resource(Changes, '/api/v1/changes', resource_class_kwargs={'datastore': datastore})
 
     watch_api.add_resource(
@@ -1204,7 +1415,9 @@ def changedetection_app(config=None, datastore_o=None):
                 # Already logged in - redirect immediately to the target
                 flash(gettext("Already logged in"))
                 return redirect(validated_redirect)
-            flash(gettext("You must be logged in, please log in."), 'error')
+            # 'notice' and not 'error': nothing has gone wrong yet, so it is a toast like every other message
+            # (an error stays written in the page, see flask-toast-bridge.js)
+            flash(gettext("You must be logged in, please log in."), 'notice')
             output = render_template("login.html", extra_title=f" - {gettext('Login')}", redirect_url=validated_redirect)
             return output
 
@@ -1213,12 +1426,25 @@ def changedetection_app(config=None, datastore_o=None):
 
         password = request.form.get('password')
 
+        # After a few wrong passwords the same address waits before the next try (login_throttle.py). Refused
+        # before the password is looked at, so trying during the wait tells nothing about it.
+        from changedetectionio import login_throttle
+        throttle_key = login_throttle.client_key(request)
+        wait = login_throttle.seconds_left(throttle_key)
+        if wait:
+            flash(gettext('Sorry, come back in at least %(seconds)s seconds', seconds=wait), 'error')
+            return redirect(url_for('login', redirect=redirect_url if redirect_url else None))
+
         if user.check_password(password):
+            login_throttle.forget(throttle_key)
             flask_login.login_user(user, remember=True)
             # Redirect to the validated URL after successful login
             return redirect(validated_redirect)
 
         else:
+            # Nothing typed is a slip of the hand, not a guess
+            if password:
+                login_throttle.record_failure(throttle_key)
             flash(gettext('Incorrect password'), 'error')
 
         return redirect(url_for('login', redirect=redirect_url if redirect_url else None))
@@ -1268,6 +1494,60 @@ def changedetection_app(config=None, datastore_o=None):
                 abort(404)
         else:
             abort(404)
+
+    @app.route("/skin/<string:skin_id>/skin.css", methods=['GET'])
+    def skin_css(skin_id):
+        """The stylesheet of an installed skin, written by us from its checked YAML (see changedetectionio/skins)."""
+        from flask import make_response
+
+        from changedetectionio import skins
+
+        etag = skins.skin_etag(skin_id)
+        if not etag:
+            abort(404)
+
+        response = make_response()
+        response.mimetype = 'text/css'
+        response.set_etag(etag)
+        response.headers['Cache-Control'] = 'no-cache'
+        # The file's stat() answers a revalidation, the YAML is only read when the browser has no copy
+        if etag in request.if_none_match:
+            response.status_code = 304
+            return response
+
+        try:
+            response.set_data(skins.skin_css(skins.load_skin(skin_id)))
+        except skins.SkinError as e:
+            logger.warning(f"Skin not served - {e}")
+            abort(404)
+        return response
+
+    @app.route("/static/skinasset/<string:skin_id>/<string:filename>", methods=['GET'])
+    def skin_asset(skin_id, filename):
+        """A font, image or stylesheet that an installed skin declares. What may be asked for is decided in changedetectionio/skins."""
+        from flask import make_response
+
+        from changedetectionio import skins
+
+        etag = skins.skin_asset_etag(skin_id, filename)
+        if not etag:
+            abort(404)
+        if request.if_none_match.contains(etag):
+            response = make_response('', 304)
+        else:
+            try:
+                directory, name, mimetype = skins.skin_asset_path(skin_id, filename)
+            except skins.SkinError as e:
+                logger.warning(f"Skin file not served - {e}")
+                abort(404)
+            # Our own ETag below, not one more stat() for Flask's
+            response = make_response(send_from_directory(directory, name, mimetype=mimetype, conditional=False))
+            response.headers['X-Content-Type-Options'] = 'nosniff'
+            # An SVG is a document: opened by its address it gets no script, no requests and not our origin
+            response.headers['Content-Security-Policy'] = skins.ASSET_CSP
+        response.set_etag(etag)
+        response.headers['Cache-Control'] = 'no-cache'
+        return response
 
     @app.route("/static/<string:group>/<string:filename>", methods=['GET'])
     def static_content(group, filename):
@@ -1348,7 +1628,8 @@ def changedetection_app(config=None, datastore_o=None):
                 response.headers['Cache-Control'] = (
                     'max-age=300, must-revalidate'  # Cache for 5 minutes, then revalidate
                 )
-                return response
+                from changedetectionio.favicon_utils import harden_favicon_response
+                return harden_favicon_response(response)
 
         if group == 'visual_selector_data':
             # Could be sensitive, follow password requirements
@@ -1697,6 +1978,9 @@ def changedetection_app(config=None, datastore_o=None):
             is_shutting_down=lambda: bool(getattr(datastore, 'stop_thread', False)),
         )
 
+        # What the notification queue handler kept from the last run is picked up before anything is sent
+        notification_delivery.get_handler().start()
+
         # Start configurable number of notification workers (default 1)
         notification_workers = int(os.getenv("NOTIFICATION_WORKERS", "1"))
         for i in range(notification_workers):
@@ -1757,21 +2041,42 @@ def check_for_new_version():
 
 
 def notification_runner(worker_id=0):
-    global notification_debug_log
-    import json
-    from datetime import datetime
-
     with app.app_context():
         while not app.config.exit.is_set():
+            from changedetectionio import notification_delivery
+            queue_handler = notification_delivery.get_handler()
+            # "Pause all sending" on the notification activity page: everything waits where it is, but for the
+            # ones that were let out one by one ("Send now")
+            released = None
+            if queue_handler and queue_handler.is_paused():
+                released = queue_handler.pop_released()
+                if released is None:
+                    app.config.exit.wait(1)
+                    continue
             try:
                 # Multiple workers can run concurrently (configurable via NOTIFICATION_WORKERS)
-                n_object = notification_q.get(block=False)
+                queued_item = released if released is not None else notification_q.get(block=False)
             except queue.Empty:
+                # Whatever is due for another attempt goes back on the queue
+                if queue_handler:
+                    try:
+                        queue_handler.requeue_due()
+                    except Exception as e:
+                        logger.error(f"Notification worker {worker_id} - looking for notifications due again: {e}")
                 app.config.exit.wait(1)
 
             else:
-                now = datetime.now()
+                # What is on the queue is the notification itself, or where the queue handler keeps it
+                try:
+                    n_object = queue_handler.load(queued_item) if queue_handler else queued_item
+                except Exception as e:
+                    logger.error(f"Notification worker {worker_id} - could not load a queued notification: {e}")
+                    n_object = None
+                if n_object is None:
+                    continue
+
                 sent_obj = None
+                send_error = None
 
                 try:
                     from changedetectionio.notification.handler import process_notification
@@ -1801,6 +2106,7 @@ def notification_runner(worker_id=0):
                         sent_obj = process_notification(n_object, datastore)
 
                 except Exception as e:
+                    send_error = e
                     logger.error(
                         f"Notification worker {worker_id} - Watch URL: {n_object['watch_url']}  Error {str(e)}"
                     )
@@ -1810,26 +2116,24 @@ def notification_runner(worker_id=0):
                         datastore.update_watch(
                             uuid=n_object['uuid'],
                             update_obj={
-                                'last_notification_error': "Notification error detected, goto notification log."
+                                'last_notification_error': "Notification error detected, see the notification activity."
                             },
                         )
-
-                    log_lines = str(e).splitlines()
-                    notification_debug_log += log_lines
 
                     with app.app_context():
                         app.config['watch_check_update_SIGNAL'].send(
                             app_context=app, watch_uuid=n_object.get('uuid')
                         )
 
-                # Process notifications
-                # Shown on the notification log page, without the passwords and tokens of the notification URLs
-                from changedetectionio.notification.masking import mask_sent_notifications
-                notification_debug_log += [
-                    "{} - SENDING - {}".format(now.strftime("%c"), json.dumps(mask_sent_notifications(sent_obj)))
-                ]
-                # Trim the log length
-                notification_debug_log = notification_debug_log[-100:]
+                # Tell the queue handler how it went: sent, or to be tried again / kept as failed
+                if queue_handler:
+                    try:
+                        if send_error is None:
+                            queue_handler.sent(queued_item, sent_obj)
+                        else:
+                            queue_handler.failed(queued_item, send_error)
+                    except Exception as e:
+                        logger.error(f"Notification worker {worker_id} - recording the result of a notification: {e}")
 
 
 # Threaded runner, look for new watches to feed into the Queue.

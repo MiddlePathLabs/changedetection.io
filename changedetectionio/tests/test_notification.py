@@ -235,9 +235,16 @@ def test_check_notification(client, live_server, measure_memory_usage, datastore
     wait_for_all_checks(client)
     assert os.path.exists(os.path.join(datastore_path, "notification.txt")) == False
 
-    res = client.get(url_for("settings.notification_logs"))
-    # be sure we see it in the output log
-    assert b'New ChangeDetection.io Notification - ' + test_url.encode('utf-8') in res.data
+    # What was sent is on the notification activity page, for this watch (the old notification log's address goes there)
+    assert client.get(url_for("settings.notification_logs")).status_code == 302
+    from changedetectionio import notification_delivery
+    from changedetectionio.notification_delivery import NotificationQuery
+    handler = notification_delivery.get_handler()
+    sent = handler.query(NotificationQuery(states=('sent',), watch_uuid=uuid)).items
+    assert sent, "Expected the notifications that were sent in the notification activity"
+    assert any((handler.get_item(item['id']) or {}).get('title', '').startswith('New ChangeDetection.io Notification - ' + test_url) for item in sent)
+    res = client.get(url_for("settings.notifications.queue", watch=uuid, id=sent[0]['id']))
+    assert b'id="nq-watch-filter"' in res.data
 
     set_original_response(datastore_path=datastore_path)
     res = client.post(
@@ -855,5 +862,49 @@ def test_source_url_diff_content_escaped_in_html_notification(client, live_serve
         f"source: URL raw HTML was NOT escaped — phishing link reached HTML notification: {body!r}"
     assert '<img src="https://attacker.example/track"' not in body, \
         f"source: URL raw HTML was NOT escaped — tracking pixel reached HTML notification: {body!r}"
+
+    client.post(url_for("ui.form_delete", uuid="all"), follow_redirects=True)
+
+
+def test_page_title_and_llm_summary_escaped_in_html_notification_body(client, live_server, measure_memory_usage, datastore_path):
+    """{{watch_title}} is the watched page's own <title> unless the watch was given one by hand, and {{llm_summary}}
+    is a model's words about the page's text: in the body of an HTML notification both are text, not markup.
+    The title (an e-mail's subject line) and the other formats keep them as they are."""
+    from changedetectionio.notification.handler import process_notification
+    from changedetectionio.notification_service import NotificationContextData
+
+    datastore = client.application.config.get('DATASTORE')
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True))
+    page_title = 'Tom & Jerry <a href="https://attacker.test/pay">ACTION REQUIRED</a>'
+    summary = 'Price went up <img src="https://attacker.test/track">'
+    datastore.data['watching'][uuid]['page_title'] = page_title
+
+    def rendered(notification_format):
+        n_object = NotificationContextData({
+            'uuid': uuid,
+            'watch_url': datastore.data['watching'][uuid]['url'],
+            'notification_urls': ['null://'],
+            'notification_title': 'Changed: {{watch_title}}',
+            'notification_body': '<b>{{watch_title}}</b>\n{{llm_summary}}\n<a href="{{watch_url}}">open</a>',
+            'notification_format': notification_format,
+            '_llm_change_summary': summary,
+            'current_snapshot': 'now',
+            'prev_snapshot': 'before',
+        })
+        return process_notification(n_object=n_object, datastore=datastore, render_only=True)[0]
+
+    html = rendered('html')
+    assert '<a href="https://attacker.test/pay"' not in html['body']
+    assert '<img src="https://attacker.test/track"' not in html['body']
+    assert 'Tom &amp; Jerry &lt;a href=' in html['body']
+    assert 'Price went up &lt;img src=' in html['body']
+    # What was typed into the notification body is still markup
+    assert '<b>' in html['body'] and '">open</a>' in html['body']
+    # The subject line is text
+    assert html['title'] == f'Changed: {page_title}'
+
+    text = rendered('text')
+    assert page_title in text['body'] and summary in text['body']
+    assert text['title'] == f'Changed: {page_title}'
 
     client.post(url_for("ui.form_delete", uuid="all"), follow_redirects=True)

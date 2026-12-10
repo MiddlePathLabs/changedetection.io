@@ -197,6 +197,8 @@ def completion(  # noqa: C901
     timeout: seconds for the request. Local endpoints get a longer value than cloud —
     see evaluator.resolve_llm_timeout().
     """
+    import contextlib
+    from changedetectionio.restricted_address_guard import refuse_restricted_addresses
     try:
         import litellm
     except ImportError:
@@ -274,7 +276,11 @@ def completion(  # noqa: C901
         try:
             if execution is not None:
                 execution.attempts += 1
-            response = litellm.completion(**kwargs)
+            # A custom api_base passed the private address check when it was saved, DNS can answer differently now
+            # (DNS rebinding), so the address this connects to is checked as well. Not for the provider defaults,
+            # a local model server on its default address is the operator's own, and so is one named in LLM_API_BASE.
+            with (refuse_restricted_addresses(exempt_urls=[os.getenv('LLM_API_BASE', '')]) if api_base else contextlib.nullcontext()):
+                response = litellm.completion(**kwargs)
             choice = response.choices[0]
             message = choice.message
             finish = getattr(choice, 'finish_reason', None)

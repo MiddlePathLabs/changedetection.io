@@ -436,7 +436,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             if request.args.get("next") and request.args.get("next") == 'diff':
                 return redirect(url_for('ui.ui_diff.diff_history_page', uuid=uuid))
 
-            return redirect(url_for('watchlist.index', tag=request.args.get("tag",'')))
+            return redirect(url_for('watchlist.index', tag=request.args.get("tag")))
 
         else:
             if request.method == 'POST' and not form.validate():
@@ -479,7 +479,9 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 'extra_classes': ' '.join(c),
                 'extra_notification_token_placeholder_info': datastore.get_unique_notification_token_placeholders_available(),
                 'extra_processor_config': form.extra_tab_content(),
-                'extra_title': f" - {gettext('Edit')} - {watch.label}",
+                'extra_title': f" - {watch.label} - {gettext('Edit')}",
+                'section_title': gettext('Edit watch: %(name)s', name=watch.label),
+                'section_title_tooltip': watch.label,
                 'form': form,
                 'has_default_notification_urls': True if len(datastore.data['settings']['application']['notification_urls']) else False,
                 'has_extra_headers_file': len(datastore.get_all_headers_in_textfile_for_watch(uuid=uuid)) > 0,
