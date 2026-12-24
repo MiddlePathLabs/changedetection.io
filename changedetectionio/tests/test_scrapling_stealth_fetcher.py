@@ -94,8 +94,11 @@ def test_scrapling_stealth_navigation_guard(client, live_server, measure_memory_
     private_url = url_for('test_endpoint2', _external=True)
 
     def run(html):
+        # Not in the URL (?content=), flaskapi-guard refuses a <script> there and the page would never load
+        with open(os.path.join(datastore_path, "endpoint-content.txt"), "w") as out:
+            out.write(html)
         f = scrapling_stealth.fetcher()
-        asyncio.run(f.run(url=url_for('test_endpoint', content=html, _external=True), request_headers={}, timeout=30))
+        asyncio.run(f.run(url=url_for('test_endpoint', _external=True), request_headers={}, timeout=30))
         return f
 
     # iframe to a "private" address - dropped, page still fetched fine
