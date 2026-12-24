@@ -28,9 +28,10 @@ def levenshtein_ratio_recent_history(watch, incoming_text=None):
         # Needs atleast one snapshot
         elif len(k) >= 1: # Should be atleast one snapshot to compare against
             a = watch.get_history_snapshot(timestamp=k[-1]) # Latest saved snapshot
-            b = incoming_text if incoming_text else k[-2]
+            # An empty text is a page (or filter) that has nothing now, that is 0% similar and not 'no text given'
+            b = incoming_text
 
-        if a and b:
+        if a is not None and b is not None:
             distance_value = distance(a, b)
             ratio_value = ratio(a, b)
             return {
