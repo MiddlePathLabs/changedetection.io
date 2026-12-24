@@ -7,6 +7,7 @@ and makes the call easy to mock in tests.
 import copy
 import logging
 import os
+import re
 import time
 from dataclasses import dataclass
 
@@ -42,6 +43,9 @@ DEFAULT_LOCAL_TIMEOUT = int(os.getenv('LLM_LOCAL_TIMEOUT', 1800))
 # Sonnet 5.5 any non-default one (which our 0 is).
 _NO_TEMPERATURE_MODEL_KEYWORDS = ('flash-lite', 'thinking-exp', 'o1', 'o3', 'o4', 'gpt-5',
                                   'haiku-5', 'sonnet-5', 'opus-5', 'fable-5')
+
+# Gemini 3 and newer. Named by what it is not, so the ones without a number (gemini-helium, gemini-flash-latest) count too.
+_GEMINI_3_OR_NEWER_RE = re.compile(r'^gemini/gemini-(?!(?:[12](?:\.\d+)?|exp|pro|flash|pro-vision)(?:-(?!(?:lite-)?latest$)|$))')
 
 DEFAULT_RETRIES = 3
 
@@ -137,6 +141,12 @@ def _backoff(attempt: int, exc=None) -> float:
     return min(_RETRY_BACKOFF_BASE ** attempt, _RETRY_BACKOFF_MAX)
 
 
+def is_gemini_3_or_newer(model: str) -> bool:
+    """These take a thinking level instead of a token budget, always think at least a little, and Google asks
+    for no sampling params at all."""
+    return bool(_GEMINI_3_OR_NEWER_RE.match((model or '').lower()))
+
+
 class _LoguruInterceptHandler(logging.Handler):
     # Routes litellm's stdlib log records through loguru so debug output
     # uses the same format/sink as the rest of the app.
@@ -216,7 +226,7 @@ def completion(  # noqa: C901
         'max_tokens': max_tokens if max_tokens is not None else _MAX_COMPLETION_TOKENS,
     }
     _m_lower = (model or '').lower()
-    if not any(k in _m_lower for k in _NO_TEMPERATURE_MODEL_KEYWORDS):
+    if not is_gemini_3_or_newer(model) and not any(k in _m_lower for k in _NO_TEMPERATURE_MODEL_KEYWORDS):
         kwargs['temperature'] = 0
 
     if api_key:
@@ -238,6 +248,9 @@ def completion(  # noqa: C901
         # Anthropic takes thinking as a top-level field and 400s on extra_body ("Extra inputs are not permitted")
         if 'thinking' in extra_body and (_m_lower.startswith('claude') or _m_lower.startswith('anthropic/')):
             kwargs['thinking'] = extra_body.pop('thinking')
+        # litellm turns this into the thinkingLevel that the model supports, it can't do that inside extra_body
+        if 'reasoning_effort' in extra_body and is_gemini_3_or_newer(model):
+            kwargs['reasoning_effort'] = extra_body.pop('reasoning_effort')
         if extra_body:
             kwargs['extra_body'] = extra_body
 
@@ -405,6 +418,9 @@ def completion(  # noqa: C901
                 if 'thinking' in kwargs and 'thinking' in str(e).lower():
                     kwargs.pop('thinking')
                     dropped.append('thinking')
+                # Gemini doesn't say which argument was invalid, so this one goes regardless of the message
+                if kwargs.pop('reasoning_effort', None) is not None:
+                    dropped.append('reasoning_effort')
                 extra_body = kwargs.get('extra_body')
                 if isinstance(extra_body, dict):
                     gen_cfg = extra_body.get('generationConfig')

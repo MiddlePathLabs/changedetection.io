@@ -121,7 +121,7 @@ def test_worker_records_navigation_failures_and_unchanged_recovery(client, monke
 
     for outcome in ('fail', 'fail', 'fail', 'unchanged', 'unchanged'):
         app.config.exit.clear()
-        handler = MagicMock(xpath_data=None)
+        handler = MagicMock(xpath_data=None, max_runtime_seconds=0)
         handler.fetcher.favicon_blob = None
         handler.fetcher.headers = {}
         handler.fetcher.status_code = 200

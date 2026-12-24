@@ -4,7 +4,7 @@
 
   Required context: watch, uuid, llm_configured
 #}
-{% if llm_configured and (not watch.get('processor') or watch.get('processor') in ['text_json_diff', 'restock_diff']) %}
+{% if llm_configured and watch.processor_in_use in ['text_json_diff', 'restock_diff'] %}
 <div class="border-fieldset" id="ai-assist"
      data-url="{{ url_for('ui.ui_ai_assist.watch_ai_assist', uuid=uuid, kind='__KIND__') }}">
     <h3 style="margin-top:0">&#x2728; {{ _('AI setup assistant') }}</h3>
