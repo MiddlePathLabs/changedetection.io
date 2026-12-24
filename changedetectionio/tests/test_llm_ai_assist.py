@@ -25,7 +25,8 @@ def _setup(client, llm=True):
     datastore = client.application.config.get('DATASTORE')
     if llm:
         datastore.data['settings']['application']['llm'] = {'model': 'gpt-4o-mini', 'api_key': 'sk-test-fake'}
-    uuid = datastore.add_watch(url='https://example.com/widget')
+    # Paused, or the scheduler checks it during the test and can leave a last_error on it
+    uuid = datastore.add_watch(url='https://example.com/widget', extras={'paused': True})
     watch = datastore.data['watching'][uuid]
     for i in range(5):
         ts = 1_700_000_000 + i * 60
