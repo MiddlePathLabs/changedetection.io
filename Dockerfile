@@ -79,7 +79,8 @@ RUN --mount=type=cache,id=uv,sharing=locked,target=/tmp/uv-cache \
 
 # Scrapling - 'html_scrapling' fetcher, HTTP client with a real-browser TLS fingerprint (curl_cffi)
 # Only the HTTP side is used, so not scrapling[fetchers] (that needs a newer playwright than the one above),
-# but Scrapling still imports playwright + patchright at module level, so patchright is needed here.
+# but Scrapling still imports playwright + patchright at module level, so patchright is needed here,
+# and playwright-blocker since Scrapling 0.5.3.
 # The stealth fetcher's browser is installed in the final stage (INSTALL_SCRAPLING_BROWSER).
 # Not available on arm/v6 and arm/v7 (no curl_cffi/patchright wheels).
 RUN --mount=type=cache,id=pip,sharing=locked,target=/tmp/pip-cache \
@@ -94,6 +95,7 @@ RUN --mount=type=cache,id=pip,sharing=locked,target=/tmp/pip-cache \
   "msgspec>=0.21.1" \
   "anyio>=4.14.0" \
   "protego>=0.6.2" \
+  "playwright-blocker>=1.2.0" \
   patchright \
   || echo "WARN: Failed to install Scrapling. The application can still run, but the Scrapling option will be disabled."
 
