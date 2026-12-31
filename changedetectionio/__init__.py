@@ -197,6 +197,26 @@ def print_help():
     print('                    Use -p PORT to specify a different port if needed')
     print('')
 
+def take_web_ui_ssl_settings(ssl_mode=False):
+    """The certificate and key that the web UI is served with: (ssl_mode, cert file, private key file).
+
+    SSL_CERT_FILE is also what OpenSSL (httpx, litellm, urllib..) reads as the list of authorities to trust. Left in
+    the environment, every outgoing HTTPS connection made with those would trust only the web UI's own certificate and
+    fail with CERTIFICATE_VERIFY_FAILED, so it is removed once read, also for the subprocesses that inherit it.
+    Without HTTPS mode it can only have been meant for OpenSSL and is left alone.
+    """
+    cert_file = os.getenv("SSL_CERT_FILE", 'cert.pem')
+    privkey_file = os.getenv("SSL_PRIVKEY_FILE", 'privkey.pem')
+    if os.getenv("SSL_CERT_FILE") and os.getenv("SSL_PRIVKEY_FILE"):
+        ssl_mode = True
+
+    # SSL mode could have been set by -s too
+    if ssl_mode:
+        os.environ.pop("SSL_CERT_FILE", None)
+
+    return ssl_mode, cert_file, privkey_file
+
+
 def main():
     global datastore
     global app
@@ -347,10 +367,7 @@ def main():
 
     logger.success(f"changedetection.io version {get_version()} starting.")
     # Launch using SocketIO run method for proper integration (if enabled)
-    ssl_cert_file = os.getenv("SSL_CERT_FILE", 'cert.pem')
-    ssl_privkey_file = os.getenv("SSL_PRIVKEY_FILE", 'privkey.pem')
-    if os.getenv("SSL_CERT_FILE") and os.getenv("SSL_PRIVKEY_FILE"):
-        ssl_mode = True
+    ssl_mode, ssl_cert_file, ssl_privkey_file = take_web_ui_ssl_settings(ssl_mode)
 
     # SSL mode could have been set by -s too, therefor fallback to default values
     if ssl_mode:
