@@ -313,6 +313,46 @@ msgstr "Wachete .xlsx에서 {count}개를 {duration}초 만에 가져왔습니�
 msgid "{count} imported from custom .xlsx in {duration}s"
 msgstr "사용자 지정 .xlsx에서 {count}개를 {duration}초 만에 가져왔습니다."
 
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Importing 5,000 of the first URLs from the sitemap, import it again for the rest."
+msgstr "사이트맵의 처음 5,000개 URL을 가져옵니다. 나머지는 다시 가져오세요."
+
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Not all sitemaps were read, it took too long. Import the missing ones by their own URL."
+msgstr "시간이 너무 오래 걸려 일부 사이트맵을 읽지 못했습니다. 빠진 사이트맵은 해당 URL로 가져오세요."
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "Could not read {url}: {error}"
+msgstr "{url}을(를) 읽을 수 없습니다: {error}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} more sitemaps could not be read"
+msgstr "사이트맵 {count}개를 더 읽을 수 없습니다"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "None of the {count} pages in the sitemap has this in its URL: {text}"
+msgstr "사이트맵의 {count}개 페이지 중 URL에 다음이 포함된 것이 없습니다: {text}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
+msgstr "사이트맵에서 {count}개를 {duration}초 만에 가져왔습니다. {skipped_count}개는 건너뛰었습니다."
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "not a sitemap XML"
+msgstr "사이트맵 XML이 아닙니다"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "the file is too large"
+msgstr "파일이 너무 큽니다"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "no sitemap is listed in it"
+msgstr "나열된 사이트맵이 없습니다"
+
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
 msgstr "URL 목록"
@@ -346,6 +386,25 @@ msgstr "예시"
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URLs which do not pass validation will stay in the textarea."
 msgstr "유효성 검사를 통과하지 못한 URL은 텍스트 영역에 유지됩니다."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid ""
+"Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch "
+"are skipped and keep their own groups."
+msgstr "사이트맵의 모든 페이지가 모니터링으로 추가되며, 그 안에 나열된 사이트맵의 페이지도 포함됩니다. 이미 모니터링 중인 페이지는 건너뛰며 기존 그룹이 유지됩니다."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or the URL of a robots.txt, for all the sitemaps listed in it."
+msgstr "또는 robots.txt의 URL을 입력하면 그 안에 나열된 모든 사이트맵을 읽습니다."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group name"
+msgstr "그룹 이름"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or paste the XML, for example when the site only lets your browser open it:"
+msgstr "또는 XML을 붙여넣으세요(예: 사이트가 브라우저에서만 열리는 경우):"
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "Copy and Paste your Distill.io watch 'export' file, this should be a JSON file."
@@ -2805,6 +2864,32 @@ msgid ""
 "plain substring: <code>github.com/myorg</code>"
 msgstr "이 태그는 URL이 일치하는 모든 모니터링에 자동 적용됩니다. 와일드카드 <code>*example.com*</code> 또는 일반 부분 문자열 <code>github.com/myorg</code>를 지원합니다."
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "여러 개는 쉼표로 구분"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "추가 도움말"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "쉼표를 입력하면 새 패턴이 시작되며, 그중 하나라도 일치하면 태그가 적용됩니다."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr "저장된 패턴은 뒤에 공백이 있는 쉼표로만 구분되므로 <code>*/article,123*</code> 같은 패턴은 하나의 패턴으로 유지됩니다."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code>는 임의의 문자 하나와 일치합니다. <code>example.com/info.php?one=1</code>는 그대로 사용할 수 있고, 패턴 안에 쉼표를 넣으려면 "
+"<code>*/article?123*</code>처럼 쓰세요."
+
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "현재 일치하는 모니터링"
@@ -4309,10 +4394,6 @@ msgid "Group"
 msgstr "그룹"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Group name"
-msgstr "그룹 이름"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #, python-format
 msgid "%(count)s records selected"
 msgstr "%(count)s개 선택됨"
@@ -4742,7 +4823,9 @@ msgstr "최소 하나 이상의 시간 간격(주, 일, 시, 분 또는 초)을 
 msgid "At least one time interval (weeks, days, hours, minutes, or seconds) must be specified when not using global settings."
 msgstr "전역 설정을 사용하지 않을 때는 최소 하나 이상의 시간 간격(주, 일, 시, 분 또는 초)을 지정해야 합니다."
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "제거"
 
@@ -4949,6 +5032,18 @@ msgstr "저장"
 #: changedetectionio/forms.py
 msgid "URLs"
 msgstr "URL"
+
+#: changedetectionio/forms.py
+msgid "Sitemap XML URL"
+msgstr "사이트맵 XML URL"
+
+#: changedetectionio/forms.py
+msgid "Only URLs containing"
+msgstr "다음을 포함하는 URL만"
+
+#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
+msgid "Sitemap XML"
+msgstr "사이트맵 XML"
 
 #: changedetectionio/forms.py
 msgid "Upload .xlsx file"
@@ -6170,10 +6265,6 @@ msgstr "프록시 없음"
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "No matching service"
 msgstr "일치하는 서비스 없음"
-
-#: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "여러 개는 쉼표로 구분"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"

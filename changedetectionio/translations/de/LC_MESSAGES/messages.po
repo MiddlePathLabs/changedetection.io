@@ -323,6 +323,46 @@ msgstr "{count} aus Wachete .xlsx importiert in {duration}s"
 msgid "{count} imported from custom .xlsx in {duration}s"
 msgstr "{count} aus benutzerdefinierter .xlsx importiert in {duration}s"
 
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Importing 5,000 of the first URLs from the sitemap, import it again for the rest."
+msgstr "Die ersten 5.000 URLs der Sitemap werden importiert, für den Rest erneut importieren."
+
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Not all sitemaps were read, it took too long. Import the missing ones by their own URL."
+msgstr "Nicht alle Sitemaps wurden gelesen, es dauerte zu lange. Importieren Sie die fehlenden über ihre eigene URL."
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "Could not read {url}: {error}"
+msgstr "{url} konnte nicht gelesen werden: {error}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} more sitemaps could not be read"
+msgstr "{count} weitere Sitemaps konnten nicht gelesen werden"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "None of the {count} pages in the sitemap has this in its URL: {text}"
+msgstr "Keine der {count} Seiten in der Sitemap hat dies in der URL: {text}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
+msgstr "{count} aus Sitemap importiert in {duration}s, {skipped_count} übersprungen."
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "not a sitemap XML"
+msgstr "keine Sitemap-XML"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "the file is too large"
+msgstr "die Datei ist zu groß"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "no sitemap is listed in it"
+msgstr "darin ist keine Sitemap aufgeführt"
+
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
 msgstr "URL-Liste"
@@ -358,6 +398,27 @@ msgstr "Beispiel"
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URLs which do not pass validation will stay in the textarea."
 msgstr "URLs, die die Validierung nicht bestehen, bleiben im Textbereich."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid ""
+"Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch "
+"are skipped and keep their own groups."
+msgstr ""
+"Jede Seite der Sitemap wird eine Überwachung, auch die Seiten der darin aufgeführten Sitemaps. Bereits überwachte "
+"Seiten werden übersprungen und behalten ihre Gruppen."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or the URL of a robots.txt, for all the sitemaps listed in it."
+msgstr "Oder die URL einer robots.txt, für alle darin aufgeführten Sitemaps."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group name"
+msgstr "Gruppenname"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or paste the XML, for example when the site only lets your browser open it:"
+msgstr "Oder das XML einfügen, zum Beispiel wenn die Website es nur Ihrem Browser öffnet:"
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "Copy and Paste your Distill.io watch 'export' file, this should be a JSON file."
@@ -2956,6 +3017,34 @@ msgstr ""
 "Wendet dieses Tag automatisch auf jede Überwachung an, deren URL passt. Unterstützt Platzhalter: "
 "<code>*example.com*</code> oder einfache Teilzeichenfolge: <code>github.com/myorg</code>"
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "Mehrere mit Kommas trennen"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "Weitere Hilfe"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "Ein Komma beginnt ein neues Muster, das Tag wird angewendet, wenn eines davon passt."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr ""
+"Gespeicherte Muster werden nur durch ein Komma mit folgendem Leerzeichen getrennt, daher bleibt etwa "
+"<code>*/article,123*</code> ein einziges Muster."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code> steht für ein beliebiges einzelnes Zeichen: <code>example.com/info.php?one=1</code> funktioniert "
+"unverändert, und mit <code>*/article?123*</code> lässt sich ein Komma innerhalb eines Musters angeben."
+
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "Derzeit passende Überwachungen"
@@ -4499,10 +4588,6 @@ msgid "Group"
 msgstr "Gruppe"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Group name"
-msgstr "Gruppenname"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #, python-format
 msgid "%(count)s records selected"
 msgstr "%(count)s Einträge ausgewählt"
@@ -4947,7 +5032,9 @@ msgstr ""
 "Wenn keine globalen Einstellungen verwendet werden, muss mindestens ein Zeitintervall (Wochen, Tage, Stunden, Minuten"
 " oder Sekunden) angegeben werden."
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "Entfernen"
 
@@ -5154,6 +5241,18 @@ msgstr "Speichern"
 #: changedetectionio/forms.py
 msgid "URLs"
 msgstr "URL"
+
+#: changedetectionio/forms.py
+msgid "Sitemap XML URL"
+msgstr "Sitemap-XML-URL"
+
+#: changedetectionio/forms.py
+msgid "Only URLs containing"
+msgstr "Nur URLs mit"
+
+#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
+msgid "Sitemap XML"
+msgstr "Sitemap XML"
 
 #: changedetectionio/forms.py
 msgid "Upload .xlsx file"
@@ -6381,10 +6480,6 @@ msgstr "Kein Proxy"
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "No matching service"
 msgstr "Kein passender Dienst"
-
-#: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "Mehrere mit Kommas trennen"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"
